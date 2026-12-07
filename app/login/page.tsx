@@ -2,22 +2,60 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowRight, Loader2, Users, FolderKanban, FileText,
-  Receipt, HardDrive, MessageSquare,
+  Receipt, HardDrive, MessageSquare, ListChecks, BadgeCheck,
+  CalendarDays, Camera, Lock,
 } from "lucide-react";
 import { BrandLogo, BrandLogoFull } from "@/components/ui/BrandLogo";
 import { BRAND } from "@/lib/brand";
 import { DevelopedBy } from "@/components/ui/DevelopedBy";
 
-const FEATURES = [
-  { icon: Users,         label: "Client CRM",          desc: "Contacts, brand assets, tax info" },
-  { icon: FolderKanban,  label: "Projects & Tasks",    desc: "Kanban, lists, hierarchies" },
-  { icon: FileText,      label: "Quotes → Invoices",   desc: "One flow from proposal to payment" },
-  { icon: Receipt,       label: "Expenses & Receipts", desc: "Track every rupee in and out" },
-  { icon: HardDrive,     label: "Files & Reviews",     desc: "Frame.io-style asset approval" },
-  { icon: MessageSquare, label: "Team Chat",           desc: "Per-project and per-client channels" },
-];
+/*
+  Two audiences. The Vibrnd deployment is a product with agencies signing up;
+  the Gloo deployment is one company's internal portal — no sign-up, no trial,
+  copy written for the team that works there.
+*/
+const PORTAL = BRAND.id === "gloo";
+
+const COPY = PORTAL
+  ? {
+      eyebrow: `${BRAND.company} · Internal team portal`,
+      headline: "Collective force",
+      accent: "of creativity.",
+      lede: `The ${BRAND.company} studio's workspace — briefs, content plans, shoots, approvals, files and team chat for every brand we craft, in one flow.`,
+      cardTitle: "Team sign in",
+      cardLede: `Use your ${BRAND.company} work email.`,
+      placeholder: "name@gloo.ae",
+      footer: "Internal use only",
+      features: [
+        { icon: ListChecks,    label: "My day",           desc: "Your tasks, deadlines and check-in" },
+        { icon: BadgeCheck,    label: "Approvals",        desc: "Submit work, review, request changes" },
+        { icon: CalendarDays,  label: "Content calendar", desc: "Every client's plan, month by month" },
+        { icon: Camera,        label: "Shoot diary",      desc: "Who's on which shoot, and when" },
+        { icon: HardDrive,     label: "Files & reviews",  desc: "Brand assets and creative rounds" },
+        { icon: MessageSquare, label: "Team chat",        desc: "Per-project and per-client channels" },
+      ],
+    }
+  : {
+      eyebrow: "The studio operating system",
+      headline: "Run your agency",
+      accent: "on one flow.",
+      lede: "Clients, projects, tasks, quotes, invoices, receipts, files and team chat — connected end to end, built for creative studios.",
+      cardTitle: "Welcome back",
+      cardLede: "Sign in with the email your workspace was set up with.",
+      placeholder: "you@youragency.com",
+      footer: null,
+      features: [
+        { icon: Users,         label: "Client CRM",          desc: "Contacts, brand assets, tax info" },
+        { icon: FolderKanban,  label: "Projects & Tasks",    desc: "Kanban, lists, hierarchies" },
+        { icon: FileText,      label: "Quotes → Invoices",   desc: "One flow from proposal to payment" },
+        { icon: Receipt,       label: "Expenses & Receipts", desc: "Track every rupee in and out" },
+        { icon: HardDrive,     label: "Files & Reviews",     desc: "Frame.io-style asset approval" },
+        { icon: MessageSquare, label: "Team Chat",           desc: "Per-project and per-client channels" },
+      ],
+    };
 
 /*
   "rotate" is the step after signing in with a password an admin reset for
@@ -112,6 +150,11 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(errMsg(data) || "Login failed");
+      // Platform operator (app owner / maintenance) → the platform console.
+      if (data.platformOperator) {
+        router.push(data.redirect || "/admin");
+        return;
+      }
       if (data.mustChangePassword) {
         setTempPassword(password);
         setPassword("");
@@ -218,18 +261,17 @@ export default function LoginPage() {
         </div>
 
         <div className="max-w-xl pt-10 pb-2 sm:py-12 lg:py-0">
-          <p className="page-eyebrow rise">The studio operating system</p>
+          <p className="page-eyebrow rise">{COPY.eyebrow}</p>
           <h1 className="mt-4 text-4xl sm:text-[56px] font-semibold tracking-tight leading-[1.04] text-white rise rise-1">
-            Run your agency
-            <span className="block auth-gradient-text">on one flow.</span>
+            {COPY.headline}
+            <span className="block auth-gradient-text">{COPY.accent}</span>
           </h1>
           <p className="mt-6 text-slate-400 text-base sm:text-lg leading-relaxed max-w-md rise rise-2">
-            Clients, projects, tasks, quotes, invoices, receipts, files and
-            team chat — connected end to end, built for creative studios.
+            {COPY.lede}
           </p>
 
           <div className="mt-10 hidden sm:grid grid-cols-2 gap-2.5 rise rise-3">
-            {FEATURES.map(({ icon: Icon, label, desc }) => (
+            {COPY.features.map(({ icon: Icon, label, desc }) => (
               <div key={label} className="auth-feature flex items-start gap-3 rounded-2xl px-4 py-3">
                 <span className="kpi-icon !w-8 !h-8 !rounded-lg flex-shrink-0"><Icon className="w-4 h-4" /></span>
                 <div className="min-w-0">
@@ -242,7 +284,7 @@ export default function LoginPage() {
         </div>
 
         <div className="hidden lg:inline-flex self-start items-center gap-4 text-xs text-slate-400 rounded-full bg-black/50 backdrop-blur-md border border-white/[0.06] px-4 py-1.5">
-          <span>© {new Date().getFullYear()} {BRAND.company} · {BRAND.product}</span>
+          <span>© {new Date().getFullYear()} {BRAND.company} · {BRAND.product}{COPY.footer ? ` · ${COPY.footer}` : ""}</span>
           <DevelopedBy tone="dark" />
         </div>
       </div>
@@ -252,10 +294,10 @@ export default function LoginPage() {
         <div className="auth-card glow-edge w-full max-w-[420px] rounded-[28px] p-7 sm:p-9 rise rise-2">
           <span className="kpi-icon !w-11 !h-11 !rounded-2xl"><BrandLogo className="w-6 h-6" /></span>
           <h2 className="mt-6 text-2xl font-semibold tracking-tight text-white">
-            {phase === "setup" ? "Set your password" : phase === "rotate" ? "Choose a new password" : "Welcome back"}
+            {phase === "setup" ? "Set your password" : phase === "rotate" ? "Choose a new password" : COPY.cardTitle}
           </h2>
           <p className="mt-2 text-sm text-slate-400">
-            {phase === "email" && "Sign in with the email your workspace was set up with."}
+            {phase === "email" && COPY.cardLede}
             {phase === "password" && (
               <>Signing in as <span className="text-slate-200 font-medium">{email}</span>.</>
             )}
@@ -281,10 +323,11 @@ export default function LoginPage() {
                 <input
                   id="email" type="email" required autoFocus value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@youragency.com"
+                  placeholder={COPY.placeholder}
                   className={inputCls}
                 />
               </div>
+              <div className="flex items-center justify-between gap-3">
               <label className="flex items-center gap-2.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -292,8 +335,12 @@ export default function LoginPage() {
                   onChange={(e) => { setRemember(e.target.checked); if (!e.target.checked) { try { localStorage.removeItem(REMEMBER_KEY); } catch { /* ignore */ } } }}
                   className="w-4 h-4 rounded"
                 />
-                <span className="text-xs text-slate-400">Remember me on this device</span>
+                <span className="text-xs text-slate-400">Remember me</span>
               </label>
+              <Link href="/forgot-password" className="text-xs text-slate-400 hover:text-white transition-colors whitespace-nowrap">
+                Forgot password?
+              </Link>
+              </div>
               <button type="submit" disabled={loading} className={btnCls}>
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Continue <ArrowRight className="w-4 h-4" /></>}
               </button>
@@ -315,9 +362,14 @@ export default function LoginPage() {
               <button type="submit" disabled={loading} className={btnCls}>
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Sign in <ArrowRight className="w-4 h-4" /></>}
               </button>
-              <button type="button" onClick={backToEmail} className="w-full text-center text-xs text-slate-500 hover:text-slate-300 transition-colors">
-                Use a different email
-              </button>
+              <div className="flex items-center justify-between text-xs">
+                <button type="button" onClick={backToEmail} className="text-slate-500 hover:text-slate-300 transition-colors">
+                  Use a different email
+                </button>
+                <Link href={`/forgot-password?email=${encodeURIComponent(email.trim())}`} className="text-slate-400 hover:text-white transition-colors">
+                  Forgot password?
+                </Link>
+              </div>
             </form>
           )}
 
@@ -379,7 +431,24 @@ export default function LoginPage() {
             </form>
           )}
 
-          {phase === "email" && (
+          {phase === "email" && PORTAL && (
+            <div className="mt-8 pt-6 border-t border-white/[0.08]">
+              <p className="text-xs text-slate-500 leading-relaxed">
+                New to the team, or can&apos;t find your account? Accounts are created by {BRAND.company} administrators.
+              </p>
+              <Link
+                href="/request-access"
+                className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:opacity-80 transition-opacity"
+              >
+                Request access from an administrator <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <p className="mt-5 flex items-center gap-1.5 text-[11px] text-slate-500">
+                <Lock className="w-3 h-3" /> For authorised {BRAND.company} team members only.
+              </p>
+            </div>
+          )}
+
+          {phase === "email" && !PORTAL && (
             <div className="mt-8 pt-6 border-t border-white/[0.08]">
               <p className="text-xs text-slate-500 leading-relaxed">
                 New agency? Workspaces are created by the {BRAND.company} team — once

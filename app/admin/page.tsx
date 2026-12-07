@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Building2, Plus, Loader2, KeyRound, RefreshCw, CheckCircle2,
   Clock, Users, FolderKanban, Receipt, LogOut, Copy, Inbox, Mail, Gauge, Sparkles,
-  ImageIcon,
+  ImageIcon, LogIn,
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { BRAND } from "@/lib/brand";
@@ -66,6 +66,12 @@ interface TrialRequest {
 }
 
 const KEY_STORAGE = "vsf_platform_admin_key";
+/**
+ * Stand-in "key" when the operator signed in with email + password: the
+ * httpOnly vsf_platform cookie authenticates every request, so the header
+ * value is ignored server-side. It only flips this page past the gate.
+ */
+const OPERATOR_SESSION = "operator-session";
 
 export default function PlatformAdminPage() {
   const [adminKey, setAdminKey] = useState<string | null>(null);
@@ -77,6 +83,58 @@ export default function PlatformAdminPage() {
   const [creating, setCreating] = useState(false);
   const [createdInfo, setCreatedInfo] = useState<{ org: string; email: string; setupUrl: string | null } | null>(null);
   const [form, setForm] = useState({ organizationName: "", ownerName: "", ownerEmail: "" });
+  const [opEmail, setOpEmail] = useState("");
+  const [opPassword, setOpPassword] = useState("");
+  const [opBusy, setOpBusy] = useState(false);
+  const [entering, setEntering] = useState<string | null>(null);
+
+  const operatorSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOpBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/platform/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: opEmail.trim(), password: opPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || "Sign-in failed");
+      setOpPassword("");
+      setAdminKey(OPERATOR_SESSION);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-in failed");
+    } finally {
+      setOpBusy(false);
+    }
+  };
+
+  const signOutConsole = async () => {
+    sessionStorage.removeItem(KEY_STORAGE);
+    setAdminKey(null);
+    setKeyInput("");
+    await fetch("/api/platform/session", { method: "DELETE" }).catch(() => {});
+  };
+
+  /** Sign this browser into a workspace as its owner, for support. */
+  const enterWorkspace = async (tenantId: string, name: string) => {
+    if (!adminKey) return;
+    if (!window.confirm(`Open "${name}" with full admin rights?\n\nYou'll be signed in as its owner. Anything you change is recorded under their name, and the visit is logged.`)) return;
+    setEntering(tenantId);
+    setError(null);
+    try {
+      const res = await fetch(`/api/platform/tenants/${tenantId}/enter`, {
+        method: "POST",
+        headers: { "x-admin-key": adminKey },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || "Could not open workspace");
+      window.location.href = "/";
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not open workspace");
+      setEntering(null);
+    }
+  };
 
   // Per-tenant owner-password reset
   const [resetFor, setResetFor] = useState<string | null>(null);
@@ -209,10 +267,15 @@ export default function PlatformAdminPage() {
     setLogoBusy(false);
   }, [patchTenant]);
 
-  // Restore key from sessionStorage
+  // Restore key from sessionStorage, or pick up an operator session cookie
+  // (set by this page's sign-in or by signing in on /login).
   useEffect(() => {
     const stored = sessionStorage.getItem(KEY_STORAGE);
-    if (stored) setAdminKey(stored);
+    if (stored && stored !== OPERATOR_SESSION) { setAdminKey(stored); return; }
+    fetch("/api/platform/session")
+      .then((r) => r.json())
+      .then((d) => { if (d?.signedIn) setAdminKey(OPERATOR_SESSION); })
+      .catch(() => {});
   }, []);
 
   const fetchTenants = useCallback(async (key: string) => {
@@ -228,12 +291,12 @@ export default function PlatformAdminPage() {
         throw new Error(msg || "Failed to load tenants");
       }
       setTenants(data);
-      sessionStorage.setItem(KEY_STORAGE, key);
+      if (key !== OPERATOR_SESSION) sessionStorage.setItem(KEY_STORAGE, key);
       setAdminKey(key);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed";
       setError(msg);
-      if (msg.toLowerCase().includes("invalid admin key")) {
+      if (msg.toLowerCase().includes("invalid admin key") || msg.toLowerCase().includes("platform admin is disabled")) {
         sessionStorage.removeItem(KEY_STORAGE);
         setAdminKey(null);
       }
@@ -299,19 +362,39 @@ export default function PlatformAdminPage() {
               <p className="text-[9px] font-medium tracking-[0.25em] uppercase text-slate-400">Platform Admin</p>
             </div>
           </div>
-          <form
-            onSubmit={(e) => { e.preventDefault(); if (keyInput.trim()) fetchTenants(keyInput.trim()); }}
-            className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 space-y-4"
-          >
+          <form onSubmit={operatorSignIn} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 space-y-3 mb-4">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <KeyRound className="w-4 h-4 text-indigo-400" /> Admin key
+              <LogIn className="w-4 h-4 text-indigo-400" /> Operator sign-in
             </div>
             {error && (
               <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">{error}</p>
             )}
             <input
+              type="email" autoFocus autoComplete="username" value={opEmail}
+              onChange={(e) => setOpEmail(e.target.value)} placeholder="Operator email"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <input
+              type="password" autoComplete="current-password" value={opPassword}
+              onChange={(e) => setOpPassword(e.target.value)} placeholder="Password"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              type="submit" disabled={opBusy || !opEmail.trim() || !opPassword}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition-colors disabled:opacity-60"
+            >
+              {opBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Sign in"}
+            </button>
+          </form>
+          <form
+            onSubmit={(e) => { e.preventDefault(); if (keyInput.trim()) fetchTenants(keyInput.trim()); }}
+            className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 space-y-4"
+          >
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <KeyRound className="w-4 h-4 text-indigo-400" /> Or use the admin key
+            </div>
+            <input
               type="password"
-              autoFocus
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
               placeholder="PLATFORM_ADMIN_KEY"
@@ -352,9 +435,9 @@ export default function PlatformAdminPage() {
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             </button>
             <button
-              onClick={() => { sessionStorage.removeItem(KEY_STORAGE); setAdminKey(null); setKeyInput(""); }}
+              onClick={signOutConsole}
               className="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-white/[0.06] transition-colors"
-              title="Lock"
+              title="Sign out"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -483,6 +566,14 @@ export default function PlatformAdminPage() {
                         <Receipt className="w-3.5 h-3.5 text-slate-500" /> {t.counts.invoices}
                       </span>
                     </div>
+                    <button
+                      onClick={() => enterWorkspace(t.id, t.name)}
+                      disabled={entering !== null}
+                      title="Sign in to this workspace with full admin rights, for support"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 transition-colors"
+                    >
+                      {entering === t.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />} Open as admin
+                    </button>
                     <button
                       onClick={() => {
                         const opening = manageFor !== t.id;

@@ -14,7 +14,8 @@
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma migrate reset"
+    "db:reset": "prisma migrate reset",
+    "hash-password": "tsx scripts/hash-password.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.6.0",

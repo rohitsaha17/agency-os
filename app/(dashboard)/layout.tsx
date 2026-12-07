@@ -17,6 +17,8 @@ import { resolveTheme, type WorkspaceTheme } from "@/lib/theme";
 import { BRAND } from "@/lib/brand";
 import { WorkspaceThemeClass } from "@/components/layout/WorkspaceTheme";
 import { verifySession, SESSION_COOKIE } from "@/lib/session";
+import { isSupportSession, SUPPORT_COOKIE } from "@/lib/platform-session";
+import { SupportBanner } from "@/components/layout/SupportBanner";
 
 /*
   A window wide enough to contain whichever day "today" turns out to be once
@@ -44,6 +46,8 @@ export default async function DashboardLayout({
   const session = verifySession(cookieStore.get(SESSION_COOKIE)?.value);
   if (!session) redirect("/login");
   const userId = session.uid;
+  /** Opened by platform support from /admin — see api/platform/tenants/[id]/enter. */
+  const support = isSupportSession(cookieStore.get(SUPPORT_COOKIE)?.value, userId);
 
   let gate: "login" | "onboarding" | "set-password" | "trial-ended" | null = null;
   let seed: CurrentUser | null = null;
@@ -113,7 +117,8 @@ export default async function DashboardLayout({
       : false;
     if (!user || !user.isActive || !pwaOk) gate = "login";
     else if (!user.organization.onboardingCompleted) gate = "onboarding";
-    else if (!user.passwordHash) gate = "set-password";
+    // Support signs in as the owner; never make them choose the owner's password.
+    else if (!user.passwordHash && !support) gate = "set-password";
     else if (
       user.organization.plan === "TRIAL" &&
       user.organization.trialEndsAt &&
@@ -137,7 +142,7 @@ export default async function DashboardLayout({
       making them claim they are in order to look something up would put a
       false day into the very record this exists to keep honest.
     */
-    if (user && gate === null && !can({ id: user.id, role: user.role }, "attendance.exempt")) {
+    if (user && gate === null && !support && !can({ id: user.id, role: user.role }, "attendance.exempt")) {
       const tz = user.organization.timezone || "UTC";
       const today = attendanceDay(new Date(), tz);
       const checkedIn = user.attendance.some((a) => dayString(a.date) === today);
@@ -178,6 +183,9 @@ export default async function DashboardLayout({
         <LimitedAccessGuard />
         {needsCheckIn && <CheckInGate name={seed?.name ?? ""} />}
         <DateInputAutoOpen />
+        {support && (
+          <SupportBanner organization={seed?.organization?.name ?? "this workspace"} asName={seed?.name ?? "the owner"} />
+        )}
         <div className="min-h-screen app-canvas">
           <Sidebar />
           {/* min-w-0 lets flex children shrink instead of forcing the page

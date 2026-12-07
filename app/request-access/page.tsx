@@ -6,10 +6,19 @@ import { ArrowRight, ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { BRAND } from "@/lib/brand";
 import { Select } from "@/components/ui/Select";
+import { AccessRequestForm } from "@/components/auth/AccessRequestForm";
 
 const TEAM_SIZES = ["1-5", "6-10", "11-25", "26-50", "50+"];
 
+/**
+ * Internal-portal deployments (Gloo) have no public sign-up: this route asks
+ * an administrator for an account instead of requesting a trial workspace.
+ */
 export default function RequestAccessPage() {
+  return BRAND.id === "gloo" ? <AccessRequestForm /> : <TrialRequestPage />;
+}
+
+function TrialRequestPage() {
   const [form, setForm] = useState({
     agencyName: "", contactName: "", email: "", phone: "",
     location: "", website: "", teamSize: "", services: "", message: "",

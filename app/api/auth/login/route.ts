@@ -4,6 +4,9 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { apiError, handleApiError } from "@/lib/api-errors";
 import { verifyPassword } from "@/lib/password";
 import { signSession, sessionCookieOptions, SESSION_COOKIE } from "@/lib/session";
+import {
+  isOperatorEmail, verifyOperator, signOperatorSession, operatorCookieOptions, PLATFORM_COOKIE,
+} from "@/lib/platform-session";
 
 /**
  * POST /api/auth/login — email + password login (two-phase).
@@ -35,6 +38,24 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    /*
+      The platform operator (app owner / maintenance) signs in from the same
+      screen. Their credentials live in the environment, not in a workspace, and
+      a successful sign-in lands them in the platform console, from where they
+      can open any workspace. See lib/platform-session.ts.
+    */
+    if (isOperatorEmail(normalized)) {
+      if (password === undefined || password === null || password === "") {
+        return NextResponse.json({ needsPassword: true, email: normalized });
+      }
+      if (!verifyOperator(normalized, String(password))) {
+        return apiError("Incorrect email or password", 401);
+      }
+      const res = NextResponse.json({ platformOperator: true, redirect: "/admin" });
+      res.cookies.set(PLATFORM_COOKIE, signOperatorSession(), operatorCookieOptions());
+      return res;
+    }
+
     const user = await prisma.user.findFirst({
       where: { email: { equals: normalized, mode: "insensitive" }, isActive: true },
       select: {

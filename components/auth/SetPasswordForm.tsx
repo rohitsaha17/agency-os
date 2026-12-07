@@ -11,7 +11,12 @@ import { BRAND } from "@/lib/brand";
  * legacy account prompted on its next visit). Calls the session-based
  * /api/auth/set-password and continues into the app.
  */
-export function SetPasswordForm({ name, token }: { name?: string; token?: string }) {
+export function SetPasswordForm({ name, token, mode = "setup" }: {
+  name?: string;
+  token?: string;
+  /** "reset" = arriving from a forgot-password email (account may already have a password). */
+  mode?: "setup" | "reset";
+}) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -25,7 +30,7 @@ export function SetPasswordForm({ name, token }: { name?: string; token?: string
     if (password !== confirm) { setError("Passwords do not match"); return; }
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/set-password", {
+      const res = await fetch(mode === "reset" ? "/api/auth/reset-password" : "/api/auth/set-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // When set from an invite link the token proves identity; when signed
@@ -61,10 +66,12 @@ export function SetPasswordForm({ name, token }: { name?: string; token?: string
           <Lock className="w-5 h-5 text-indigo-400" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight">
-          Secure your account{name ? `, ${name.split(" ")[0]}` : ""}
+          {mode === "reset" ? "Choose a new password" : <>Secure your account{name ? `, ${name.split(" ")[0]}` : ""}</>}
         </h1>
         <p className="mt-2 text-sm text-slate-400">
-          Set a password you&apos;ll use to sign in from now on. Minimum 8 characters.
+          {mode === "reset"
+            ? "This signs you out everywhere else. Minimum 8 characters."
+            : <>Set a password you&apos;ll use to sign in from now on. Minimum 8 characters.</>}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-7 space-y-4">
@@ -93,10 +100,10 @@ export function SetPasswordForm({ name, token }: { name?: string; token?: string
           </div>
           <button
             type="submit" disabled={loading}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white transition-colors disabled:opacity-60"
+            className="auth-cta w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-xl text-white transition disabled:opacity-60"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (
-              <>Set password &amp; continue <ArrowRight className="w-4 h-4" /></>
+              <>{mode === "reset" ? "Save password & sign in" : <>Set password &amp; continue</>} <ArrowRight className="w-4 h-4" /></>
             )}
           </button>
         </form>

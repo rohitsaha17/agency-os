@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { BRAND } from "@/lib/brand";
 import { Select } from "@/components/ui/Select";
 
 const TEAM_SIZES = ["1-5", "6-10", "11-25", "26-50", "50+"];
@@ -43,17 +44,19 @@ export default function RequestAccessPage() {
   };
 
   const inputCls =
-    "w-full px-4 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500";
+    "w-full px-4 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500";
   const labelCls = "block text-xs font-medium text-slate-400 mb-1.5";
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center px-6 py-10">
-      <div className="w-full max-w-lg">
+    <div className="auth-scene min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center px-6 py-10">
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative backdrop */}
+      <img src={BRAND.loginArt} alt="" aria-hidden="true" className="auth-art" />
+      <div className="w-full max-w-lg auth-card glow-edge rounded-[28px] p-7 sm:p-9">
         <div className="flex items-center gap-3 text-white mb-8">
           <BrandLogo className="w-9 h-9" />
           <div className="leading-tight">
-            <p className="text-lg font-bold tracking-tight">Vibrnd</p>
-            <p className="text-[10px] font-medium tracking-[0.25em] uppercase text-slate-400">Studio Flow</p>
+            <p className="text-lg font-bold tracking-tight">{BRAND.company}</p>
+            <p className="text-[10px] font-medium tracking-[0.25em] uppercase text-slate-400">{BRAND.product}</p>
           </div>
         </div>
 
@@ -62,7 +65,7 @@ export default function RequestAccessPage() {
             <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto mb-4" />
             <h1 className="text-2xl font-bold tracking-tight">Request received</h1>
             <p className="mt-3 text-sm text-slate-400 leading-relaxed">
-              Thanks, {form.contactName.split(" ")[0] || "there"}. The Vibrnd team will review your
+              Thanks, {form.contactName.split(" ")[0] || "there"}. The {BRAND.company} team will review your
               details and reach out at <span className="text-slate-200">{form.email}</span> to set up
               your free trial workspace.
             </p>
@@ -94,7 +97,7 @@ export default function RequestAccessPage() {
                       explanation of the trial above this field; focusing it on
                       load scrolls past both and reads the label to a screen
                       reader before the pitch it belongs to. */}
-                  <input className={inputCls} value={form.agencyName} onChange={(e) => set("agencyName", e.target.value)} placeholder="Studio Vibrnd" />
+                  <input className={inputCls} value={form.agencyName} onChange={(e) => set("agencyName", e.target.value)} placeholder="e.g. Northwind Creative" />
                 </div>
                 <div>
                   <label className={labelCls}>Your name *</label>

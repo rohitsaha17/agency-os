@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useCurrentUser } from "@/lib/useCurrentUser";
-import { BrandLogo } from "./BrandLogo";
+import { BrandLogo, brandMarkThemeClass } from "./BrandLogo";
 
 /**
  * The mark, with a ring travelling around it.
@@ -12,7 +12,7 @@ import { BrandLogo } from "./BrandLogo";
  * else on screen can say "this is coming" and the alternative is a blank
  * panel that reads as broken. Everywhere else in this app the bar is higher.
  *
- * The ring is drawn in var(--glo-accent) with the app's indigo as the
+ * The ring is drawn in var(--accent) with the app's indigo as the
  * fallback, so a themed workspace waits in its own colour and every other one
  * is unchanged. The mark in the middle is the workspace's own logo where we
  * have granted that, and ours otherwise — the same rule the sidebar follows,
@@ -45,13 +45,13 @@ export function BrandLoader({
           <circle
             cx="32" cy="32" r="28" fill="none" strokeWidth="3"
             stroke="currentColor"
-            className="text-gray-200 dark:text-white/[0.10]"
+            className="text-gray-200"
           />
           {/* r=28 → circumference ~175.9; 132 of it hidden leaves a quarter arc */}
           <circle
             cx="32" cy="32" r="28" fill="none" strokeWidth="3"
             strokeLinecap="round"
-            stroke="var(--glo-accent, #6366f1)"
+            stroke="var(--accent)"
             strokeDasharray="176"
             strokeDashoffset="132"
           />
@@ -67,8 +67,9 @@ export function BrandLoader({
               className="w-8 h-8 object-contain select-none"
             />
           ) : (
-            // tone="onLight" is the black mark; inverted back to white in dark.
-            <BrandLogo tone="onLight" className="w-7 h-7 dark:invert" />
+            // tone="onLight" is the light-surface mark; brandMarkThemeClass
+            // flips it for dark mode only when the artwork needs it.
+            <BrandLogo tone="onLight" className={`w-7 h-7 ${brandMarkThemeClass}`} />
           )}
         </div>
       </div>

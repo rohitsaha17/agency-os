@@ -11,7 +11,7 @@ export default function NewClientPage() {
     <RequireCapability capability="clients.manage" what="Creating a client">
     <div className="flex-1 flex flex-col min-h-0">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
         <Link
           href="/clients"
           className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors mb-3"

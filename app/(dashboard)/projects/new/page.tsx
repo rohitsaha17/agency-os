@@ -14,7 +14,7 @@ function NewProjectContent() {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
         <nav className="flex items-center gap-2 text-sm text-gray-500 mb-1">
           <Link href="/projects" className="hover:text-gray-800 transition-colors">Projects</Link>
           <ChevronRight className="w-3.5 h-3.5" />

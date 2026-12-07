@@ -25,10 +25,9 @@ export function ThemeToggle() {
         cursor-pointer transition-colors duration-300
         focus-visible:outline-none focus-visible:ring-2
         focus-visible:ring-indigo-500 focus-visible:ring-offset-2
-        focus-visible:ring-offset-slate-900
         ${isDark
-          ? "bg-indigo-600 shadow-[0_0_10px_rgba(99,102,241,0.45)]"
-          : "bg-slate-600 hover:bg-slate-500"
+          ? "bg-indigo-600 shadow-[0_0_12px_rgb(var(--accent-rgb)/0.55)]"
+          : "bg-gray-300 hover:bg-gray-400"
         }
       `}
     >
@@ -36,7 +35,7 @@ export function ThemeToggle() {
       <span
         className={`
           pointer-events-none absolute inline-flex h-5 w-5 items-center justify-center
-          rounded-full bg-white shadow-md
+          rounded-full bg-[#fff] shadow-md
           transition-transform duration-300 ease-in-out
           ${isDark ? "translate-x-[22px]" : "translate-x-0.5"}
         `}
@@ -65,7 +64,7 @@ export function ThemeToggleIcon({ className = "" }: { className?: string }) {
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
       className={`
         p-2 rounded-lg transition-colors
-        text-slate-400 hover:text-white hover:bg-slate-800
+        text-gray-500 hover:text-gray-900 hover:bg-gray-100
         focus-visible:outline-none focus-visible:ring-2
         focus-visible:ring-indigo-500
         ${className}

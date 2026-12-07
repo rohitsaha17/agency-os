@@ -9,13 +9,14 @@ import { MyTasksCard } from "@/components/dashboard/MyTasksCard";
 import { CheckInCard } from "@/components/hr/CheckInCard";
 import { CelebrationsCard } from "@/components/dashboard/CelebrationsCard";
 import { HolidaysCard } from "@/components/dashboard/HolidaysCard";
+import { Sparkline, AreaTrend, Donut } from "@/components/dashboard/charts";
 import { formatMoney } from "@/lib/money";
+import { BRAND } from "@/lib/brand";
+import { Glyph } from "@/components/ui/Glyph";
 import {
-  AlertCircle, Clock, CheckCircle2, Ban, FolderKanban,
-  TrendingUp, Users, FileText, HardDrive, ArrowRight,
-  RefreshCw, Calendar, ChevronRight, Zap, MessageSquare,
-  Upload, LayoutGrid, Receipt, UserPlus, BarChart3,
+  AlertCircle, Clock, CheckCircle2, Ban, HardDrive, ArrowRight, ArrowUpRight, ArrowDownRight, RefreshCw, ChevronRight, Zap, MessageSquare, Upload,
 } from "lucide-react";
+
 // ── Types ─────────────────────────────────────────────────────
 
 interface DashboardStats {
@@ -70,6 +71,11 @@ interface FeedItem {
   subtitle: string; time: string; link: string;
 }
 
+/** One week of the 12-week trend. `revenue` only for financials.view. */
+interface TrendWeek {
+  week: string; created: number; completed: number; revenue?: number;
+}
+
 interface DashboardData {
   generatedAt: string;
   currency?: string;
@@ -79,6 +85,7 @@ interface DashboardData {
   projectHealth: ProjectHealth[];
   upcomingDeadlines: { tasks: DeadlineTask[]; projects: DeadlineProject[] };
   recentActivity: FeedItem[];
+  trend?: TrendWeek[];
 }
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -101,19 +108,6 @@ function timeAgo(d: string) {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-function formatDate(d: string) {
-  const date = new Date(d);
-  const today = new Date();
-  const tomorrow = new Date(today.getTime() + 86400000);
-  if (date.toDateString() === today.toDateString()) return "Today";
-  if (date.toDateString() === tomorrow.toDateString()) return "Tomorrow";
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function daysUntil(d: string) {
-  return Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
-}
-
 function greeting() {
   const h = new Date().getHours();
   if (h < 12) return "Good morning";
@@ -121,265 +115,278 @@ function greeting() {
   return "Good evening";
 }
 
-const PRIORITY_COLORS: Record<string, string> = {
-  URGENT: "bg-red-100 text-red-700",
-  HIGH:   "bg-orange-100 text-orange-700",
-  MEDIUM: "bg-blue-50 text-blue-700",
-  LOW:    "bg-gray-100 text-gray-600",
+/** "2026-11-16" → "Nov 16", read as a calendar date (no timezone shift). */
+function weekLabel(iso: string) {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+
+/** Percent change, or null when there is no base to compare against. */
+function change(now: number, before: number): number | null {
+  if (before === 0) return now === 0 ? 0 : null;
+  return Math.round(((now - before) / before) * 100);
+}
+
+// ── Building blocks ───────────────────────────────────────────
+
+function Delta({ value, invert = false }: { value: number | null; invert?: boolean }) {
+  if (value === null) return null;
+  const good = invert ? value < 0 : value > 0;
+  const cls = value === 0 ? "delta-flat" : good ? "delta-up" : "delta-down";
+  const Icon = value >= 0 ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span className={`delta ${cls}`}>
+      {value !== 0 && <Icon className="w-3 h-3" aria-hidden="true" />}
+      {value > 0 ? "+" : ""}{value}%
+    </span>
+  );
+}
+
+function Kpi({
+  icon, label, value, sub, href, delta, danger = false, children, className = "",
+}: {
+  icon: React.ReactNode; label: string; value: string | number; sub?: string;
+  href?: string; delta?: React.ReactNode; danger?: boolean;
+  children?: React.ReactNode; className?: string;
+}) {
+  const body = (
+    <>
+      <div className="relative flex items-start justify-between gap-3">
+        <div className={`kpi-icon ${danger ? "kpi-icon-danger" : ""}`}>{icon}</div>
+        {delta}
+      </div>
+      <p className="relative mt-4 text-[13px] font-medium text-gray-500">{label}</p>
+      <p className="relative font-display text-[28px] leading-tight font-semibold text-gray-900 tabular-nums truncate">{value}</p>
+      {sub && <p className="relative text-xs text-gray-400 mt-0.5 truncate">{sub}</p>}
+      <div className="relative mt-3 h-9">{children}</div>
+    </>
+  );
+  const cls = `kpi ${danger ? "kpi-danger" : ""} ${className}`;
+  return href ? <Link href={href} className={`${cls} block`}>{body}</Link> : <div className={cls}>{body}</div>;
+}
+
+function DashPanel({
+  title, subtitle, icon, action, children, className = "", bodyClass = "",
+}: {
+  title: string; subtitle?: string; icon?: React.ReactNode;
+  action?: { label: string; href: string } | React.ReactNode;
+  children: React.ReactNode; className?: string; bodyClass?: string;
+}) {
+  const link = action && typeof action === "object" && "href" in (action as object)
+    ? (action as { label: string; href: string })
+    : null;
+  return (
+    <section className={`dash-panel ${className}`}>
+      <header className="dash-panel-head">
+        {icon && <span className="kpi-icon !w-9 !h-9 !rounded-xl" aria-hidden="true">{icon}</span>}
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-semibold text-gray-900 truncate">{title}</h2>
+          {subtitle && <p className="text-xs text-gray-400 mt-0.5 truncate">{subtitle}</p>}
+        </div>
+        {link ? (
+          <Link href={link.href} className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex-shrink-0">
+            {link.label} <ArrowRight className="w-3 h-3" aria-hidden="true" />
+          </Link>
+        ) : (action as React.ReactNode)}
+      </header>
+      <div className={bodyClass}>{children}</div>
+    </section>
+  );
+}
+
+function NeedsAttention({ items }: { items: UrgentItem[] }) {
+  if (items.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center text-center px-6 py-12">
+        <div className="sev-tile !w-14 !h-14 !rounded-2xl" style={{ color: "var(--ok)", background: "var(--ok-bg)", boxShadow: "inset 0 0 0 1px var(--ok-line), 0 10px 30px -10px rgba(16,185,129,.6)" }}>
+          <CheckCircle2 className="w-7 h-7" />
+        </div>
+        <p className="mt-4 text-sm font-semibold text-gray-900">All clear</p>
+        <p className="text-xs text-gray-400 mt-1">Nothing overdue, blocked or waiting on review.</p>
+      </div>
+    );
+  }
+  const ICON = {
+    high: <AlertCircle className="w-4 h-4" />,
+    medium: <Clock className="w-4 h-4" />,
+    low: <Zap className="w-4 h-4" />,
+  };
+  const TYPE_LABELS: Record<string, string> = {
+    task_overdue: "Overdue",
+    task_blocked: "Blocked",
+    files_review: "In review",
+  };
+  return (
+    <ul className="px-2 pb-2 max-h-[318px] overflow-y-auto">
+      {items.map((item, idx) => (
+        <li key={`${item.type}-${item.id}-${idx}`}>
+          <Link href={item.link} className="attn-row flex items-center gap-3 rounded-2xl px-3 py-2.5">
+            <span className={`sev-tile sev-${item.severity}`}>{ICON[item.severity]}</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-gray-900 truncate">{item.title}</p>
+              <p className="text-xs text-gray-400 truncate">
+                <span className={`font-semibold ${item.severity === "high" ? "text-red-600" : item.severity === "medium" ? "text-amber-600" : "text-sky-600"}`}>
+                  {TYPE_LABELS[item.type] ?? item.type}
+                </span>
+                {" · "}{item.subtitle}
+              </p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-gray-300 flex-shrink-0" aria-hidden="true" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const PROJECT_STATUS: Record<string, { label: string; cls: string }> = {
+  ACTIVE: { label: "Active", cls: "pill-accent" },
+  ON_HOLD: { label: "On hold", cls: "pill-warn" },
+  COMPLETED: { label: "Completed", cls: "pill-ok" },
+  DRAFT: { label: "Draft", cls: "pill-muted" },
+  CANCELLED: { label: "Cancelled", cls: "pill-muted" },
 };
 
-// ── Sub-components ────────────────────────────────────────────
-
-function StatCard({ icon, label, value, sub, color, href, accent = false }: {
-  icon: React.ReactNode; label: string; value: string | number;
-  sub?: string; color: string; href?: string; accent?: boolean;
-}) {
-  const inner = (
-    <div className={`bg-white border rounded-2xl px-5 py-4 flex items-center gap-4 transition-colors group ${
-      href ? "hover:shadow-md hover:border-indigo-200 hover:-translate-y-0.5 cursor-pointer" : ""
-    } ${accent ? "border-indigo-200 bg-gradient-to-br from-indigo-50/50 to-white" : "border-gray-200"}`}>
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${color} transition-transform group-hover:scale-105`}>
-        {icon}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-gray-500">{label}</p>
-        <p className="text-2xl font-bold text-gray-900 leading-tight truncate">{value}</p>
-        {sub && <p className="text-xs text-gray-400 mt-0.5 truncate">{sub}</p>}
-      </div>
-      {href && <ArrowRight className="w-4 h-4 text-gray-200 group-hover:text-indigo-400 transition-colors flex-shrink-0" />}
+function ProjectsTable({ projects }: { projects: ProjectHealth[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="dash-table min-w-[680px]">
+        <thead>
+          <tr>
+            <th>Project</th>
+            <th>Status</th>
+            <th className="w-[32%]">Progress</th>
+            <th>Tasks</th>
+            <th className="text-right">Timeline</th>
+          </tr>
+        </thead>
+        <tbody>
+          {projects.map((p) => {
+            const st = PROJECT_STATUS[p.status] ?? { label: p.status.replace(/_/g, " ").toLowerCase(), cls: "pill-muted" };
+            const fill = p.risk === "red" ? "bar-fill-danger" : p.risk === "amber" ? "bar-fill-warn" : "";
+            return (
+              <tr key={p.id}>
+                <td>
+                  <Link href={`/projects/${p.id}`} className="flex items-center gap-3 min-w-0 group">
+                    <span
+                      className={`w-2 h-2 rounded-full flex-shrink-0 ${p.risk === "red" ? "bg-red-500" : p.risk === "amber" ? "bg-amber-400" : "bg-emerald-500"}`}
+                      style={{ boxShadow: `0 0 8px ${p.risk === "red" ? "#f43f5e" : p.risk === "amber" ? "#f59e0b" : "#10b981"}` }}
+                      aria-label={p.risk === "red" ? "Critical" : p.risk === "amber" ? "At risk" : "On track"}
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-gray-900 truncate group-hover:text-indigo-600 transition-colors">{p.name}</span>
+                      <span className="block text-xs text-gray-400 truncate">{p.client?.name ?? "No client"}</span>
+                    </span>
+                  </Link>
+                </td>
+                <td><span className={`chip ${st.cls}`}>{st.label}</span></td>
+                <td>
+                  <div className="flex items-center gap-3">
+                    <div className="bar-track flex-1"><div className={`bar-fill ${fill}`} style={{ width: `${Math.min(100, Math.max(0, p.progress))}%` }} /></div>
+                    <span className="text-xs font-semibold text-gray-700 tabular-nums w-9 text-right">{p.progress}%</span>
+                  </div>
+                </td>
+                <td>
+                  <span className="text-sm text-gray-700 tabular-nums">{p.done}<span className="text-gray-400">/{p.total}</span></span>
+                  {(p.blocked > 0 || p.overdue > 0) && (
+                    <span className="ml-2 inline-flex items-center gap-1 text-[11px] font-medium text-red-600">
+                      {p.blocked > 0 && <><Ban className="w-3 h-3" />{p.blocked}</>}
+                      {p.overdue > 0 && <><AlertCircle className="w-3 h-3 ml-1" />{p.overdue}</>}
+                    </span>
+                  )}
+                </td>
+                <td className="text-right whitespace-nowrap">
+                  {p.daysLeft === null ? (
+                    <span className="text-xs text-gray-400">No end date</span>
+                  ) : (
+                    <span className={`text-xs font-medium ${p.daysLeft < 0 ? "text-red-600" : p.daysLeft <= 3 ? "text-amber-600" : "text-gray-500"}`}>
+                      {p.daysLeft < 0 ? `${Math.abs(p.daysLeft)}d overdue` : p.daysLeft === 0 ? "Due today" : `${p.daysLeft}d left`}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
-  return href ? <Link href={href}>{inner}</Link> : inner;
 }
 
-function ProgressBar({ value, color = "bg-indigo-500", bg = "bg-gray-100" }: {
-  value: number; color?: string; bg?: string;
-}) {
-  return (
-    <div className={`h-1.5 rounded-full overflow-hidden ${bg}`}>
-      <div
-        className={`h-full rounded-full transition-colors duration-500 ${color}`}
-        style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
-      />
-    </div>
-  );
-}
-
-function RiskDot({ risk }: { risk: "red" | "amber" | "green" }) {
-  return (
-    <span className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${
-      risk === "red" ? "bg-red-500" : risk === "amber" ? "bg-amber-400" : "bg-emerald-500"
-    }`} />
-  );
-}
-
-function TaskBreakdown({ stats }: { stats: TaskStats }) {
-  if (stats.total === 0) return (
-    <div className="flex items-center justify-center py-6 text-xs text-gray-400">No tasks yet</div>
-  );
-  const pct = (n: number) => (n / stats.total) * 100;
-  const bars = [
-    { label: "Done",        value: stats.done,       color: "bg-emerald-500", text: "text-emerald-700", bg: "bg-emerald-50" },
-    { label: "In Progress", value: stats.inProgress, color: "bg-blue-500",    text: "text-blue-700",    bg: "bg-blue-50" },
-    { label: "In Review",   value: stats.inReview,   color: "bg-yellow-400",  text: "text-yellow-700",  bg: "bg-yellow-50" },
-    { label: "To Do",       value: stats.todo,        color: "bg-gray-300",    text: "text-gray-600",    bg: "bg-gray-50" },
-    { label: "Blocked",     value: stats.blocked,    color: "bg-red-500",     text: "text-red-700",     bg: "bg-red-50" },
+function TaskMix({ stats }: { stats: TaskStats }) {
+  const segs = [
+    { label: "Done", value: stats.done, color: "#10b981" },
+    { label: "In progress", value: stats.inProgress, color: "rgb(var(--accent-rgb))" },
+    { label: "In review", value: stats.inReview, color: "#f59e0b" },
+    { label: "To do", value: stats.todo, color: "var(--ui-text-fainter)" },
+    { label: "Blocked", value: stats.blocked, color: "#f43f5e" },
   ];
-
+  const rate = stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0;
   return (
-    <div className="space-y-3">
-      {/* Stacked bar */}
-      <div className="flex h-3 rounded-full overflow-hidden gap-px">
-        {bars.filter((b) => b.value > 0).map((b) => (
-          <div
-            key={b.label}
-            className={`${b.color} transition-colors duration-500`}
-            style={{ width: `${pct(b.value)}%` }}
-            title={`${b.label}: ${b.value}`}
-          />
+    <div className="px-5 sm:px-6 pb-6 flex flex-col sm:flex-row xl:flex-col 2xl:flex-row items-center gap-6">
+      <Donut segments={segs}>
+        <span className="font-display text-3xl font-semibold text-gray-900 tabular-nums">{rate}%</span>
+        <span className="text-[11px] text-gray-400 mt-0.5">complete</span>
+      </Donut>
+      <ul className="w-full flex-1 space-y-2.5">
+        {segs.map((s) => (
+          <li key={s.label} className="flex items-center gap-2.5 text-sm">
+            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: s.color, boxShadow: `0 0 8px ${s.color}` }} />
+            <span className="text-gray-600 flex-1">{s.label}</span>
+            <span className="font-semibold text-gray-900 tabular-nums">{s.value}</span>
+            <span className="text-xs text-gray-400 tabular-nums w-9 text-right">
+              {stats.total > 0 ? Math.round((s.value / stats.total) * 100) : 0}%
+            </span>
+          </li>
         ))}
-      </div>
-      {/* Legend */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-2">
-        {bars.map((b) => (
-          <div key={b.label} className="flex items-center gap-1.5">
-            <div className={`w-2.5 h-2.5 rounded-sm flex-shrink-0 ${b.color}`} />
-            <span className="text-xs text-gray-600 truncate">{b.label}</span>
-            <span className={`text-xs font-semibold ml-auto ${b.text}`}>{b.value}</span>
-          </div>
-        ))}
-      </div>
-      {/* Completion rate */}
-      <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-y-2">
-        <span className="text-xs text-gray-500">Completion rate</span>
-        <span className="text-sm font-bold text-gray-900">
-          {stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0}%
-        </span>
-      </div>
+      </ul>
     </div>
   );
 }
 
-function UrgentPanel({ items }: { items: UrgentItem[] }) {
-  if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-10 text-center">
-        <CheckCircle2 className="w-8 h-8 text-emerald-400 mb-2" />
-        <p className="text-sm font-medium text-gray-700">All clear!</p>
-        <p className="text-xs text-gray-400 mt-0.5">No urgent items right now</p>
-      </div>
-    );
-  }
-
-  const SEVERITY = {
-    high:   { border: "border-l-red-500",   bg: "bg-red-50/50",    icon: <AlertCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0" /> },
-    medium: { border: "border-l-amber-400", bg: "bg-amber-50/50",  icon: <Clock className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" /> },
-    low:    { border: "border-l-blue-400",  bg: "bg-blue-50/30",   icon: <Zap className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" /> },
-  };
-
-  const TYPE_LABELS: Record<string, string> = {
-    task_overdue: "OVERDUE",
-    task_blocked: "BLOCKED",
-    files_review: "REVIEW",
-  };
-
+function Ring({ value, label }: { value: number; label: string }) {
   return (
-    <div className="space-y-1.5">
-      {items.map((item, idx) => {
-        const sev = SEVERITY[item.severity];
-        return (
-          <Link key={`${item.type}-${item.id}-${idx}`} href={item.link}>
-            <div className={`flex items-start gap-2.5 p-3 rounded-xl border-l-4 ${sev.border} ${sev.bg} hover:opacity-90 transition-opacity`}>
-              {sev.icon}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className={`text-xs font-bold tracking-wide ${
-                    item.severity === "high" ? "text-red-600" :
-                    item.severity === "medium" ? "text-amber-600" : "text-blue-600"
-                  }`}>
-                    {TYPE_LABELS[item.type] ?? item.type.toUpperCase()}
-                  </span>
-                </div>
-                <p className="text-sm font-medium text-gray-900 truncate">{item.title}</p>
-                <p className="text-xs text-gray-500 mt-0.5 truncate">{item.subtitle}</p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-gray-300 flex-shrink-0 mt-1" />
-            </div>
-          </Link>
-        );
-      })}
+    <div className="flex flex-col items-center gap-2">
+      <Donut segments={[{ label, value: Math.min(100, value), color: "rgb(var(--accent-rgb))" }, { label: "rest", value: 100 - Math.min(100, value), color: "transparent" }]} size={76} thickness={7}>
+        <span className="font-display text-sm font-semibold text-gray-900 tabular-nums">{value}%</span>
+      </Donut>
+      <span className="text-[11px] text-gray-500 font-medium text-center leading-tight">{label}</span>
     </div>
   );
 }
 
-function ProjectHealthRow({ project }: { project: ProjectHealth }) {
-  const progressColor =
-    project.risk === "red" ? "bg-red-500" :
-    project.risk === "amber" ? "bg-amber-400" :
-    "bg-emerald-500";
-
-  return (
-    <Link href={`/projects/${project.id}`}>
-      <div className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-0">
-        <RiskDot risk={project.risk} />
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-y-2 mb-1">
-            <p className="text-sm font-medium text-gray-900 truncate">{project.name}</p>
-            <span className="text-xs font-bold text-gray-700 ml-2 flex-shrink-0">{project.progress}%</span>
-          </div>
-          <ProgressBar value={project.progress} color={progressColor} />
-          <div className="flex items-center gap-3 mt-1">
-            <span className="text-xs text-gray-400 truncate">{project.client?.name}</span>
-            {project.blocked > 0 && (
-              <span className="text-xs text-red-500 flex items-center gap-1 flex-shrink-0">
-                <Ban className="w-3 h-3" /> {project.blocked} blocked
-              </span>
-            )}
-            {project.overdue > 0 && (
-              <span className="text-xs text-red-500 flex items-center gap-1 flex-shrink-0">
-                <AlertCircle className="w-3 h-3" /> {project.overdue} overdue
-              </span>
-            )}
-            {project.daysLeft !== null && (
-              <span className={`text-xs flex-shrink-0 ml-auto ${
-                project.daysLeft < 0 ? "text-red-500 font-medium" :
-                project.daysLeft <= 3 ? "text-amber-600 font-medium" :
-                "text-gray-400"
-              }`}>
-                {project.daysLeft < 0
-                  ? `${Math.abs(project.daysLeft)}d overdue`
-                  : project.daysLeft === 0
-                  ? "Due today"
-                  : `${project.daysLeft}d left`}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-function ActivityFeed({ items }: { items: FeedItem[] }) {
+function ActivityTimeline({ items }: { items: FeedItem[] }) {
   if (items.length === 0) {
-    return (
-      <div className="flex items-center justify-center py-8 text-xs text-gray-400">
-        No recent activity
-      </div>
-    );
+    return <p className="px-6 pb-6 text-sm text-gray-400">No recent activity yet.</p>;
   }
-
   const ICONS: Record<string, React.ReactNode> = {
     task_completed: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
-    file_uploaded:  <Upload className="w-4 h-4 text-blue-400" />,
-    comment_added:  <MessageSquare className="w-4 h-4 text-indigo-400" />,
+    file_uploaded: <Upload className="w-4 h-4 text-sky-500" />,
+    comment_added: <MessageSquare className="w-4 h-4 text-indigo-500" />,
   };
-
   return (
-    <div className="space-y-0">
+    <ul className="timeline px-4 sm:px-5 pb-4">
       {items.map((item, i) => (
-        <Link key={`${item.id}-${i}`} href={item.link}>
-          <div className="flex items-start gap-3 py-2.5 hover:bg-gray-50 transition-colors px-1 rounded-xl">
-            <div className="w-7 h-7 bg-gray-50 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-              {ICONS[item.type] ?? <Zap className="w-4 h-4 text-gray-400" />}
+        <li key={`${item.id}-${i}`}>
+          <Link href={item.link} className="attn-row flex items-start gap-3 rounded-2xl px-1 py-2">
+            <span className="timeline-node">{ICONS[item.type] ?? <Zap className="w-4 h-4 text-gray-400" />}</span>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <p className="text-sm font-medium text-gray-900 truncate">{item.title}</p>
+              <p className="text-xs text-gray-400 truncate">{item.subtitle}</p>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-gray-800 font-medium leading-snug truncate">{item.title}</p>
-              <p className="text-xs text-gray-400 mt-0.5 truncate">{item.subtitle}</p>
-            </div>
-            <span className="text-xs text-gray-300 flex-shrink-0 mt-0.5">{timeAgo(item.time)}</span>
-          </div>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-function SectionCard({ title, subtitle, action, children, className = "" }: {
-  title: string; subtitle?: string;
-  action?: { label: string; href: string };
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={`bg-white border border-gray-200 rounded-2xl overflow-hidden ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-y-2 px-5 py-4 border-b border-gray-100">
-        <div>
-          <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
-          {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
-        </div>
-        {action && (
-          <Link href={action.href} className="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1 transition-colors">
-            {action.label} <ArrowRight className="w-3 h-3" />
+            <span className="text-[11px] text-gray-400 flex-shrink-0 pt-1 tabular-nums">{timeAgo(item.time)}</span>
           </Link>
-        )}
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-// ── Quick Actions ─────────────────────────────────────────────
+// ── Quick actions ─────────────────────────────────────────────
+
+type QuickAction = { label: string; href: string; icon: React.ReactNode; need: Capability | null };
 
 /**
  * Shortcuts to the things this person can actually do.
@@ -389,63 +396,85 @@ function SectionCard({ title, subtitle, action, children, className = "" }: {
  * Add Client, New Invoice, Contracts and Expenses, every one of which the API
  * refuses. A shortcut to a 403 isn't a shortcut.
  */
-function QuickActions() {
+function useQuickActions(): QuickAction[] {
   const { user } = useCurrentUser();
-
-  type Action = { label: string; href: string; icon: React.ReactNode; accent: string; need: Capability | null };
-  const actions: Action[] = ([
-    { label: "New Project",    href: "/projects/new",   icon: <FolderKanban className="w-5 h-5" />, accent: "bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border-indigo-200 dark:border-indigo-500/30", need: "projects.manage" },
-    { label: "Add Client",     href: "/clients",        icon: <UserPlus className="w-5 h-5" />,    accent: "bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border-emerald-200 dark:border-emerald-500/30", need: "clients.manage" },
-    { label: "New Invoice",    href: "/invoices",       icon: <Receipt className="w-5 h-5" />,     accent: "bg-amber-50 text-amber-600 hover:bg-amber-100 border-amber-200 dark:border-amber-500/30", need: "invoices.manage" },
-    { label: "My Tasks",       href: "/tasks",          icon: <CheckCircle2 className="w-5 h-5" />, accent: "bg-violet-50 text-violet-600 hover:bg-violet-100 border-violet-200 dark:border-violet-500/30", need: null },
-    { label: "Upload Files",   href: "/files",          icon: <HardDrive className="w-5 h-5" />,   accent: "bg-sky-50 text-sky-600 hover:bg-sky-100 border-sky-200 dark:border-sky-500/30", need: null },
-    { label: "My Calendar",    href: "/my-calendar",    icon: <Calendar className="w-5 h-5" />,    accent: "bg-pink-50 text-pink-600 hover:bg-pink-100 border-pink-200 dark:border-pink-500/30", need: null },
-    { label: "Contracts",      href: "/contracts",      icon: <FileText className="w-5 h-5" />,    accent: "bg-orange-50 text-orange-600 hover:bg-orange-100 border-orange-200 dark:border-orange-500/30", need: "financials.view" },
-    { label: "Expenses",       href: "/expenses",       icon: <BarChart3 className="w-5 h-5" />,   accent: "bg-teal-50 text-teal-600 hover:bg-teal-100 border-teal-200 dark:border-teal-500/30", need: "expenses.create" },
-  ] as Action[])
+  const all: QuickAction[] = [
+    { label: "New Project",  href: "/projects/new", icon: <Glyph name="projects" />, need: "projects.manage" },
+    { label: "My Tasks",     href: "/tasks",        icon: <Glyph name="tasks" />, need: null },
+    { label: "Add Client",   href: "/clients",      icon: <Glyph name="add-client" />, need: "clients.manage" },
+    { label: "New Invoice",  href: "/invoices",     icon: <Glyph name="invoices" />, need: "invoices.manage" },
+    { label: "Upload Files", href: "/files",        icon: <Glyph name="upload" />, need: null },
+    { label: "My Calendar",  href: "/my-calendar",  icon: <Glyph name="my-calendar" />, need: null },
+    { label: "Contracts",    href: "/contracts",    icon: <Glyph name="contracts" />, need: "financials.view" },
+    { label: "Expenses",     href: "/expenses",     icon: <Glyph name="expenses" />, need: "expenses.create" },
+  ];
+  return all
     .filter((a) => a.need === null || can(user, a.need))
     // Shoot crew only get shortcuts to modules they actually have — otherwise a
     // tile like "Upload Files" or "Expenses" just bounces them to Tasks.
     .filter((a) => !isLimitedAccess(user) || limitedAccessAllows(a.href));
+}
 
+function HeroActions() {
+  const actions = useQuickActions();
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-      {actions.map((a) => (
-        <Link key={a.label} href={a.href}>
-          <div
-            className={`quick-action flex flex-col items-center gap-2 p-3 rounded-2xl border ${a.accent} transition-surface duration-150 cursor-pointer group hover:shadow-sm hover:scale-[1.02] active:scale-[0.98]`}
-          >
-            <div className="w-9 h-9 flex items-center justify-center rounded-xl bg-white shadow-sm group-hover:shadow group-hover:bg-white dark:bg-slate-800 dark:group-hover:bg-slate-700 dark:ring-1 dark:ring-white/5 transition-surface duration-150">
-              {a.icon}
-            </div>
-            <span className="text-xs font-semibold text-center leading-tight">
-              {a.label}
-            </span>
-          </div>
+    <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 sm:flex-wrap sm:overflow-visible">
+      {actions.map((a, i) => (
+        <Link key={a.label} href={a.href} className={`hero-action ${i === 0 ? "hero-action-primary" : ""}`}>
+          {a.icon}{a.label}
         </Link>
       ))}
     </div>
   );
 }
 
-// ── Monthly Metrics mini bar ──────────────────────────────────
+// ── Hero ──────────────────────────────────────────────────────
 
-function MetricRing({ value, label, color }: { value: number; label: string; color: string }) {
-  const r = 24, circ = 2 * Math.PI * r;
-  const offset = circ - (Math.min(100, value) / 100) * circ;
+function Hero({
+  name, chips, headline, ok, refreshing, lastRefresh, onRefresh,
+}: {
+  name: string; chips: { label: string; color: string }[];
+  headline: string; ok: boolean;
+  refreshing: boolean; lastRefresh: Date | null; onRefresh: () => void;
+}) {
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   return (
-    <div className="flex flex-col items-center gap-1">
-      <svg width="60" height="60" viewBox="0 0 60 60" className="-rotate-90">
-        <circle cx="30" cy="30" r={r} fill="none" stroke="currentColor" strokeWidth="5" className="text-gray-100 dark:text-slate-800" />
-        <circle cx="30" cy="30" r={r} fill="none" stroke={color} strokeWidth="5"
-          strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round"
-          style={{ transition: "stroke-dashoffset 0.6s ease" }} />
-        <text x="30" y="30" textAnchor="middle" dominantBaseline="middle"
-          style={{ transform: "rotate(90deg)", transformOrigin: "30px 30px" }}
-          fontSize="11" fontWeight="700" fill={color}>{value}%</text>
-      </svg>
-      <span className="text-xs text-gray-500 font-medium text-center leading-tight">{label}</span>
-    </div>
+    <section className="hero-banner bg-slate-950 rise">
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative, sized by CSS */}
+      <img src={BRAND.heroArt} alt="" aria-hidden="true" className="hero-art" />
+      <div className="relative px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10 max-w-3xl">
+        <p className="page-eyebrow">{today}</p>
+        <h1 className="mt-2 text-[28px] sm:text-4xl lg:text-[44px] leading-[1.08] font-semibold tracking-tight text-gray-900">
+          {greeting()}, <span className="text-accent">{name}</span>
+        </h1>
+        <p className={`mt-3 text-sm sm:text-[15px] flex items-center gap-2 ${ok ? "text-gray-500" : "text-gray-600"}`}>
+          {ok ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertCircle className="w-4 h-4 text-amber-400" />}
+          {headline}
+        </p>
+        {chips.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {chips.map((c) => (
+              <span key={c.label} className="hero-chip">
+                <span className="hero-chip-dot" style={{ background: c.color, boxShadow: `0 0 8px ${c.color}` }} />
+                {c.label}
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="mt-6"><HeroActions /></div>
+      </div>
+      <button
+        onClick={onRefresh}
+        disabled={refreshing}
+        className="absolute z-10 top-4 right-4 sm:top-5 sm:right-5 hero-chip hover:bg-white/10 transition-colors"
+        aria-label="Refresh dashboard"
+      >
+        <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+        <span className="hidden sm:inline">
+          {refreshing ? "Refreshing…" : lastRefresh ? `Updated ${timeAgo(lastRefresh.toISOString())}` : "Refresh"}
+        </span>
+      </button>
+    </section>
   );
 }
 
@@ -459,7 +488,7 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchDashboard = useCallback(async (silent = false) => {
@@ -470,7 +499,7 @@ export default function DashboardPage() {
       const res = await fetch("/api/dashboard");
       const json = await res.json();
       if (!res.ok) {
-        // API errors are now shaped as { error: { message, code } };
+        // API errors are shaped as { error: { message, code } };
         // fall back to a plain string for older callers or unexpected shapes.
         const errObj = json?.error;
         const msg = typeof errObj === "string"
@@ -491,11 +520,8 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchDashboard();
     // Auto-refresh every 2 minutes — but only while the tab is actually being
-    // looked at. PERF-003: an idle background tab was re-hitting /api/dashboard
-    // (v1, ~31 queries) every two minutes regardless, for a screen nobody is
-    // watching. A hidden tab now skips the tick and refreshes once when the
-    // viewer returns to it. (RoleBlocks' /api/dashboard/v3 fetches once on
-    // mount and never polls, so it is unaffected either way.)
+    // looked at (PERF-003). A hidden tab skips the tick and refreshes once when
+    // the viewer returns to it.
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") fetchDashboard(true);
     }, 120000);
@@ -509,87 +535,21 @@ export default function DashboardPage() {
     };
   }, [fetchDashboard]);
 
-  const today = new Date().toLocaleDateString("en-US", {
-    weekday: "long", month: "long", day: "numeric", year: "numeric",
-  });
+  const firstName = currentUser?.name?.split(" ")[0] ?? "there";
+  const wrap = "flex-1 px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-10 space-y-5 sm:space-y-6 overflow-auto";
 
   // ── Loading skeleton ──────────────────────────────────────
 
   if (loading) {
-    const Shimmer = ({ className }: { className: string }) => (
-      <div className={`bg-gray-100 rounded animate-pulse ${className}`} />
-    );
     return (
-      <div className="flex-1 flex flex-col min-h-0">
-        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-          <div className="flex flex-wrap items-center justify-between gap-y-2">
-            <div>
-              <Shimmer className="h-6 w-56 mb-2" />
-              <Shimmer className="h-3.5 w-40" />
-            </div>
-            <Shimmer className="h-4 w-28" />
-          </div>
+      <div className={wrap} aria-busy="true">
+        <div className="skeleton rounded-[28px] h-[260px] sm:h-[300px]" />
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="skeleton rounded-[22px] h-[170px]" />)}
         </div>
-        <div className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 overflow-auto">
-          {/* Stat cards skeleton */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {[1,2,3,4,5].map((i) => (
-              <div key={i} className="bg-white border border-gray-200 rounded-2xl px-5 py-4 flex items-center gap-4">
-                <Shimmer className="w-11 h-11 rounded-xl flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <Shimmer className="h-3 w-20 mb-2" />
-                  <Shimmer className="h-7 w-12 mb-1.5" />
-                  <Shimmer className="h-2.5 w-16" />
-                </div>
-              </div>
-            ))}
-          </div>
-          {/* Quick actions skeleton */}
-          <div className="bg-white border border-gray-200 rounded-2xl px-5 py-4">
-            <Shimmer className="h-4 w-28 mb-3" />
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[1,2,3,4].map((i) => <Shimmer key={i} className="h-20 rounded-2xl" />)}
-            </div>
-          </div>
-          {/* Middle row skeleton */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {[1,2,3].map((i) => (
-              <div key={i} className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-y-2">
-                  <div>
-                    <Shimmer className="h-4 w-32 mb-1.5" />
-                    <Shimmer className="h-3 w-20" />
-                  </div>
-                </div>
-                <div className="p-5 space-y-3">
-                  {[1,2,3,4].map((j) => <Shimmer key={j} className="h-10 rounded-xl" />)}
-                </div>
-              </div>
-            ))}
-          </div>
-          {/* Bottom row skeleton */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {[1,2].map((i) => (
-              <div key={i} className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-gray-100">
-                  <Shimmer className="h-4 w-36 mb-1.5" />
-                  <Shimmer className="h-3 w-24" />
-                </div>
-                <div className="p-5 space-y-3">
-                  {[1,2,3,4,5].map((j) => (
-                    <div key={j} className="flex items-center gap-3">
-                      <Shimmer className="w-8 h-8 rounded-full flex-shrink-0" />
-                      <div className="flex-1">
-                        <Shimmer className="h-3.5 w-48 mb-1.5" />
-                        <Shimmer className="h-2.5 w-32" />
-                      </div>
-                      <Shimmer className="h-3 w-10" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div className="skeleton rounded-3xl h-[360px] xl:col-span-2" />
+          <div className="skeleton rounded-3xl h-[360px]" />
         </div>
       </div>
     );
@@ -597,61 +557,50 @@ export default function DashboardPage() {
 
   // ── Error / DB not connected ──────────────────────────────
 
-  if (error) {
+  if (error || !data) {
     return (
-      <div className="flex-1 flex flex-col min-h-0">
-        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-          <h1 className="text-xl font-semibold text-gray-900">Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{today}</p>
+      <div className={wrap}>
+        <Hero
+          name={firstName}
+          chips={[]}
+          headline="We couldn't load your numbers just now."
+          ok={false}
+          refreshing={refreshing}
+          lastRefresh={lastRefresh}
+          onRefresh={() => fetchDashboard()}
+        />
+        <div className="dash-panel p-5 flex items-start gap-4" role="alert">
+          <span className="sev-tile sev-high"><AlertCircle className="w-4 h-4" /></span>
+          <div>
+            <p className="text-sm font-semibold text-gray-900">Failed to load dashboard</p>
+            <p className="text-sm text-gray-500 mt-0.5">{error ?? "No data returned."}</p>
+            <button onClick={() => fetchDashboard()} className="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+              Try again
+            </button>
+          </div>
         </div>
-        <div className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 overflow-auto">
-          {/* Error state */}
-          <div className="mb-6 bg-red-50 border border-red-200 rounded-2xl p-5 flex items-start gap-4">
-            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-red-900">Failed to load dashboard</p>
-              <p className="text-sm text-red-700 mt-0.5">{error}</p>
-              <button onClick={() => fetchDashboard()} className="mt-2 text-xs text-red-700 underline hover:text-red-900">
-                Try again
-              </button>
-            </div>
-          </div>
-
-          <div className="mb-6">
-            <h2 className="text-sm font-semibold text-gray-700 mb-3">Quick Actions</h2>
-            <QuickActions />
-          </div>
-
-          {/* Module overview cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[
-              { icon: <FolderKanban className="w-5 h-5 text-indigo-600" />, label: "Projects", desc: "Manage client projects, tasks, timelines", href: "/projects", color: "bg-indigo-50" },
-              { icon: <Users className="w-5 h-5 text-emerald-600" />, label: "Clients", desc: "CRM, brand assets, contacts, tax info", href: "/clients", color: "bg-emerald-50" },
-              { icon: <CheckCircle2 className="w-5 h-5 text-blue-600" />, label: "Tasks", desc: "Hierarchical tasks with Kanban + list view", href: "/tasks", color: "bg-blue-50" },
-              { icon: <Receipt className="w-5 h-5 text-purple-600" />, label: "Invoices", desc: "Bill clients and track what is outstanding", href: "/invoices", color: "bg-purple-50" },
-              { icon: <HardDrive className="w-5 h-5 text-sky-600" />, label: "Files", desc: "Frame.io-style review and asset management", href: "/files", color: "bg-sky-50" },
-              { icon: <Calendar className="w-5 h-5 text-pink-600" />, label: "Calendar", desc: "Deadlines and project timelines at a glance", href: "/calendar", color: "bg-pink-50" },
-            ].map((m) => (
-              <Link key={m.label} href={m.href}>
-                <div className="bg-white border border-gray-200 rounded-2xl p-5 hover:shadow-md hover:border-indigo-200 transition-surface duration-150">
-                  <div className={`w-10 h-10 rounded-xl ${m.color} flex items-center justify-center mb-3`}>
-                    {m.icon}
-                  </div>
-                  <p className="text-sm font-semibold text-gray-900">{m.label}</p>
-                  <p className="text-xs text-gray-500 mt-1 leading-relaxed">{m.desc}</p>
-                  <div className="flex items-center gap-1 mt-3 text-xs text-indigo-600 font-medium">
-                    Open module <ArrowRight className="w-3 h-3" />
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[
+            { icon: <Glyph name="projects" className="w-5 h-5" />, label: "Projects", desc: "Manage client projects, tasks, timelines", href: "/projects" },
+            { icon: <Glyph name="clients" className="w-5 h-5" />, label: "Clients", desc: "CRM, brand assets, contacts, tax info", href: "/clients" },
+            { icon: <Glyph name="tasks" className="w-5 h-5" />, label: "Tasks", desc: "Hierarchical tasks with Kanban + list view", href: "/tasks" },
+            { icon: <Glyph name="invoices" className="w-5 h-5" />, label: "Invoices", desc: "Bill clients and track what is outstanding", href: "/invoices" },
+            { icon: <Glyph name="files" className="w-5 h-5" />, label: "Files", desc: "Review and asset management", href: "/files" },
+            { icon: <Glyph name="team-calendar" className="w-5 h-5" />, label: "Calendar", desc: "Deadlines and project timelines at a glance", href: "/calendar" },
+          ].map((m) => (
+            <Link key={m.label} href={m.href} className="kpi block">
+              <div className="kpi-icon">{m.icon}</div>
+              <p className="mt-4 text-sm font-semibold text-gray-900">{m.label}</p>
+              <p className="text-xs text-gray-500 mt-1 leading-relaxed">{m.desc}</p>
+              <p className="flex items-center gap-1 mt-3 mb-1 text-xs text-indigo-600 font-semibold">
+                Open module <ArrowRight className="w-3 h-3" />
+              </p>
+            </Link>
+          ))}
         </div>
       </div>
     );
   }
-
-  if (!data) return null;
 
   const { stats, taskStats, urgentItems, projectHealth, recentActivity } = data;
 
@@ -665,238 +614,266 @@ export default function DashboardPage() {
    */
   const seesOrgOverview = can(currentUser, "financials.view");
 
-  // Headline message
-  const alertCount = can(currentUser, "financials.view")
+  // Headline + chips
+  const alertCount = seesOrgOverview
     ? (stats.overdueTasksCount + stats.blockedTasksCount + stats.filesInReview)
     : 0;
   const headlineMsg = alertCount > 0
-    ? `You have ${alertCount} item${alertCount !== 1 ? "s" : ""} to act on`
+    ? `You have ${alertCount} item${alertCount !== 1 ? "s" : ""} to act on today.`
     : "Everything is on track — great work!";
+  const chips = !seesOrgOverview ? [] : alertCount === 0
+    ? [{ label: `${stats.activeProjects} active projects`, color: "#10b981" }]
+    : [
+        stats.overdueTasksCount > 0 && { label: `${stats.overdueTasksCount} overdue`, color: "#f43f5e" },
+        stats.blockedTasksCount > 0 && { label: `${stats.blockedTasksCount} blocked`, color: "#f59e0b" },
+        stats.filesInReview > 0 && { label: `${stats.filesInReview} files in review`, color: "#38bdf8" },
+      ].filter(Boolean) as { label: string; color: string }[];
+
+  // ── Trend maths ──
+  const trend = data.trend ?? [];
+  const completedSeries = trend.map((t) => t.completed);
+  const done4 = sum(completedSeries.slice(-4));
+  const donePrev4 = sum(completedSeries.slice(-8, -4));
+  const hasRevenue = canSeeMoney && trend.length > 0 && trend.every((t) => typeof t.revenue === "number");
+  const revenueSeries = hasRevenue ? trend.map((t) => t.revenue as number) : [];
+  const collected12 = sum(revenueSeries);
+  const rev4 = sum(revenueSeries.slice(-4));
+  const revPrev4 = sum(revenueSeries.slice(-8, -4));
+
+  const onTrack = projectHealth.filter((p) => p.risk === "green").length;
+  const atRisk = projectHealth.filter((p) => p.risk === "amber").length;
+  const critical = projectHealth.filter((p) => p.risk === "red").length;
+  const onTrackPct = projectHealth.length > 0 ? Math.round((onTrack / projectHealth.length) * 100) : 0;
+  const attention = stats.overdueTasksCount + stats.blockedTasksCount;
 
   return (
-    <div className="flex-1 flex flex-col min-h-0">
-      {/* Header — a quiet accent wash gives the page a "hero" the way the
-          reference apps do, drawn from the theme accent so it's orange in Gloo
-          and indigo elsewhere, not a new colour. */}
-      <div className="relative overflow-hidden bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-white/[0.07] px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-shrink-0">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/[0.10] via-indigo-500/[0.02] to-transparent" />
-        <div className="relative flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-gray-900">
-              {greeting()}, {currentUser?.name?.split(" ")[0] ?? "there"}
-            </h1>
-            <p className="text-sm text-gray-500 mt-0.5">{today}</p>
-            {alertCount > 0 ? (
-              <p className="text-sm text-amber-700 mt-1 font-medium flex items-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5" /> {headlineMsg}
-              </p>
-            ) : (
-              <p className="text-sm text-emerald-600 mt-1 font-medium flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" /> {headlineMsg}
-              </p>
-            )}
-          </div>
-          <button
-            onClick={() => fetchDashboard(true)}
-            disabled={refreshing}
-            className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-600 transition-colors mt-1"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            {refreshing ? "Refreshing…" : `Updated ${timeAgo(lastRefresh.toISOString())}`}
-          </button>
-        </div>
-      </div>
+    <div className={wrap}>
+      <Hero
+        name={firstName}
+        chips={chips}
+        headline={headlineMsg}
+        ok={alertCount === 0}
+        refreshing={refreshing}
+        lastRefresh={lastRefresh}
+        onRefresh={() => fetchDashboard(true)}
+      />
 
-      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6 space-y-6 overflow-auto">
+      {/* First personal thing of the day. */}
+      <CheckInCard timezone={currentUser?.organization?.timezone} />
 
-        {/* Shortcuts first — the fastest route to the thing you came to do. */}
-        <div className="bg-white border border-gray-200 rounded-2xl px-5 py-5">
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">Quick Actions</h2>
-          <QuickActions />
-        </div>
-
-        {/* First thing on the page, because it is the first thing of the day. */}
-        <CheckInCard timezone={currentUser?.organization?.timezone} />
-
-        {/* Whose day it is. Above the work, because it is about people, and
-            it renders nothing at all in a week when nobody is celebrating. */}
-
-        {/* v3: the blocks THIS role needs — a junior lands on their work, an
-            SMM on their review queue, a manager on the money. */}
-        <RoleBlocks currency={data.currency} />
-
-        {/* Your own assigned work, listed in full — so nothing sits waiting to
-            be accepted on a task you never thought to open. Everybody gets it. */}
-        <MyTasksCard />
-
-        {/*
-          The two reference panels, side by side and below the work.
-
-          Neither is something to act on — one says whose birthday it is, the
-          other which days the office is shut — so they sit under what needs
-          doing rather than above it. Outside the seesOrgOverview block,
-          because everybody gets both.
-        */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <CelebrationsCard />
-          <HolidaysCard />
-        </div>
-
-        {/*
-          Everything below is the AGENCY's position: total projects, org-wide
-          overdue, revenue, completion across everyone. That's a manager's
-          view of the business, and it was rendering for every role — a junior
-          was being shown eight active projects and three clients they have no
-          part in. Their dashboard is the blocks above.
-        */}
-        {seesOrgOverview && (<>
-
-        {/* ── Row 1: Stats ───────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <StatCard
-            icon={<FolderKanban className="w-5 h-5 text-indigo-600" />}
-            label="Active Projects"
-            value={stats.activeProjects}
-            sub={`${stats.totalProjects} total`}
-            color="bg-indigo-50"
-            href="/projects"
-          />
-          <StatCard
-            icon={<AlertCircle className="w-5 h-5 text-red-500" />}
-            label="Overdue Tasks"
-            value={stats.overdueTasksCount}
-            sub={stats.blockedTasksCount > 0 ? `${stats.blockedTasksCount} blocked` : "All on track"}
-            color={stats.overdueTasksCount > 0 ? "bg-red-50" : "bg-gray-50"}
+      {/*
+        The AGENCY's position: totals, org-wide overdue, revenue, completion
+        across everyone. A manager's view of the business — a junior's
+        dashboard is the role blocks and their own tasks below.
+      */}
+      {seesOrgOverview && (<>
+        {/* ── KPIs ─────────────────────────────────────────── */}
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
+          <Kpi
+            className="rise rise-1"
+            icon={<Glyph name="tasks" className="w-5 h-5" />}
+            label="Tasks completed"
+            value={done4}
+            sub="Last 4 weeks"
             href="/tasks"
-          />
-          <StatCard
-            icon={<HardDrive className="w-5 h-5 text-sky-600" />}
-            label="Files In Review"
-            value={stats.filesInReview}
-            sub="Awaiting approval"
-            color={stats.filesInReview > 0 ? "bg-sky-50" : "bg-gray-50"}
-            href="/files"
-          />
-          {/* v3: money cards need financials.view (API also strips values) */}
-          {canSeeMoney && (
-            <StatCard
-              icon={<Receipt className="w-5 h-5 text-amber-600" />}
-              label="Expenses (Month)"
-              value={fmt(stats.expensesThisMonth ?? 0, data.currency)}
-              sub={stats.pendingExpenses > 0 ? `${stats.pendingExpenses} pending` : `${stats.expenseCount} this month`}
-              color={stats.pendingExpenses > 0 ? "bg-amber-50" : "bg-gray-50"}
-              href="/expenses"
+            delta={<Delta value={change(done4, donePrev4)} />}
+          >
+            <Sparkline values={completedSeries} className="w-full h-9" />
+          </Kpi>
+
+          <Kpi
+            className="rise rise-2"
+            icon={<Glyph name="projects" className="w-5 h-5" />}
+            label="Active projects"
+            value={stats.activeProjects}
+            sub={`${stats.totalProjects} total · ${onTrackPct}% on track`}
+            href="/projects"
+          >
+            {projectHealth.length > 0 && (
+              <div className="pt-4">
+                <div className="flex h-2 rounded-full overflow-hidden gap-0.5">
+                  {onTrack > 0 && <div className="bar-fill-ok" style={{ flex: onTrack }} title={`${onTrack} on track`} />}
+                  {atRisk > 0 && <div className="bar-fill-warn" style={{ flex: atRisk }} title={`${atRisk} at risk`} />}
+                  {critical > 0 && <div className="bar-fill-danger" style={{ flex: critical }} title={`${critical} critical`} />}
+                </div>
+                <p className="mt-1.5 text-[11px] text-gray-400 hidden sm:flex gap-3">
+                  <span>{onTrack} on track</span><span>{atRisk} at risk</span><span>{critical} critical</span>
+                </p>
+              </div>
+            )}
+          </Kpi>
+
+          <Kpi
+            className="rise rise-3"
+            icon={<Glyph name="alert" className="w-5 h-5" />}
+            label="Overdue & blocked"
+            value={attention}
+            sub={`${stats.overdueTasksCount} overdue · ${stats.blockedTasksCount} blocked`}
+            href="/tasks"
+            danger={attention > 0}
+          >
+            <div className="pt-4 flex items-center gap-2 text-[11px] text-gray-400 min-w-0">
+              <HardDrive className="w-3.5 h-3.5 flex-shrink-0" />
+              <span className="truncate">{stats.filesInReview} file{stats.filesInReview === 1 ? "" : "s"} in review</span>
+            </div>
+          </Kpi>
+
+          {/* v3: money needs financials.view — the API strips it too. */}
+          {hasRevenue ? (
+            <Kpi
+              className="rise rise-4"
+              icon={<Glyph name="wallet" className="w-5 h-5" />}
+              label="Collected"
+              value={fmt(collected12, data.currency)}
+              sub="Paid invoices · last 12 weeks"
+              href="/invoices"
+              delta={<Delta value={change(rev4, revPrev4)} />}
+            >
+              <Sparkline values={revenueSeries} className="w-full h-9" tone="ok" />
+            </Kpi>
+          ) : (
+            <Kpi
+              className="rise rise-4"
+              icon={<Glyph name="clients" className="w-5 h-5" />}
+              label="Active clients"
+              value={stats.activeClients}
+              sub="Currently engaged"
+              href="/clients"
             />
           )}
-          <StatCard
-            icon={<Users className="w-5 h-5 text-emerald-600" />}
-            label="Active Clients"
-            value={stats.activeClients}
-            sub="Currently engaged"
-            color="bg-emerald-50"
-            href="/clients"
-          />
         </div>
 
-        {/* Anything actually on fire, before any of the counting.
-            This was a third of a row below three rows of statistics — the one
-            list that asks you to do something was the hardest thing on the
-            page to find. */}
-        {urgentItems.length > 0 && (
-          <SectionCard
-            title={`Needs Attention (${urgentItems.length})`}
-            subtitle="Sorted by urgency"
-          >
-            <UrgentPanel items={urgentItems} />
-          </SectionCard>
-        )}
-
-        {/* ── The numbers ────────────────────────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <SectionCard
-            title="Task Overview"
-            subtitle={`${taskStats.total} total tasks`}
-            action={{ label: "All Tasks", href: "/tasks" }}
-            className="col-span-1"
-          >
-            <TaskBreakdown stats={taskStats} />
-          </SectionCard>
-
-          <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden col-span-1">
-            <div className="px-5 py-4 border-b border-gray-100">
-              <h2 className="text-sm font-semibold text-gray-900">This Month</h2>
-              <p className="text-xs text-gray-400 mt-0.5">Performance overview</p>
-            </div>
-            <div className="p-5">
-              <div className="flex items-center justify-around">
-                <MetricRing
-                  value={stats.monthCompletionRate}
-                  label="Task Completion"
-                  // The brand accent where a workspace has one; indigo everywhere else.
-                  color="var(--glo-accent, #6366f1)"
-                />
-                <MetricRing
-                  value={stats.completionRate}
-                  label="Overall Done"
-                  color="#10b981"
-                />
-                <MetricRing
-                  value={stats.activeProjects > 0 ? Math.min(100, Math.round((projectHealth.filter(p => p.risk === "green").length / Math.max(1, projectHealth.length)) * 100)) : 0}
-                  label="Projects On Track"
-                  color="#f59e0b"
-                />
+        {/* ── Throughput + what's on fire ─────────────────── */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <DashPanel
+            className="xl:col-span-2 rise rise-2"
+            icon={<Glyph name="throughput" className="w-[18px] h-[18px]" />}
+            title="Studio throughput"
+            subtitle="Tasks created vs. completed, last 12 weeks"
+            action={
+              <div className="hidden sm:flex items-center gap-4 text-xs text-gray-500">
+                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full accent-dot" />Completed</span>
+                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: "rgb(var(--accent-2-rgb))" }} />Created</span>
               </div>
-              <div className="mt-5 pt-4 border-t border-gray-100 space-y-2">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-600">Tasks completed</span>
-                  <span className="font-semibold text-gray-900">{stats.completedThisMonth} this month</span>
-                </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-gray-600">Active clients</span>
-                  <span className="font-semibold text-gray-900">{stats.activeClients}</span>
-                </div>
-              </div>
-            </div>
-          </div>
+            }
+            bodyClass="px-4 sm:px-6 pb-5 pt-3"
+          >
+            {trend.length > 0 ? (
+              <AreaTrend
+                points={trend.map((t, i) => ({
+                  // The last week is the one in progress — say so, so its
+                  // smaller numbers don't read as a drop.
+                  label: i === trend.length - 1 ? "This wk" : weekLabel(t.week),
+                  a: t.completed,
+                  b: t.created,
+                }))}
+                aLabel="Completed"
+                bLabel="Created"
+                height={250}
+              />
+            ) : (
+              <p className="py-16 text-center text-sm text-gray-400">No task history yet.</p>
+            )}
+          </DashPanel>
+
+          <DashPanel
+            className="rise rise-3"
+            icon={<Glyph name="alert" className="w-[18px] h-[18px]" />}
+            title="Needs attention"
+            subtitle={urgentItems.length > 0 ? `${urgentItems.length} item${urgentItems.length === 1 ? "" : "s"}, most urgent first` : "Nothing waiting"}
+            action={{ label: "Tasks", href: "/tasks" }}
+          >
+            <NeedsAttention items={urgentItems} />
+          </DashPanel>
+        </div>
+      </>)}
+
+      {/* v3: the blocks THIS role needs — a junior lands on their work, an
+          SMM on their review queue, a manager on the money. */}
+      <RoleBlocks currency={data.currency} />
+
+      {/* Your own assigned work, listed in full. Everybody gets it. */}
+      <MyTasksCard />
+
+      {seesOrgOverview && (<>
+        {/* ── Projects + task mix ─────────────────────────── */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          {projectHealth.length > 0 && (
+            <DashPanel
+              className="xl:col-span-2 overflow-hidden"
+              icon={<Glyph name="projects" className="w-[18px] h-[18px]" />}
+              title="Project health"
+              subtitle="Active projects by recent activity"
+              action={{ label: "All projects", href: "/projects" }}
+            >
+              <ProjectsTable projects={projectHealth} />
+            </DashPanel>
+          )}
+          <DashPanel
+            className={projectHealth.length > 0 ? "" : "xl:col-span-3"}
+            icon={<Glyph name="tasks" className="w-[18px] h-[18px]" />}
+            title="Task mix"
+            subtitle={`${taskStats.total} tasks across the studio`}
+            action={{ label: "All tasks", href: "/tasks" }}
+          >
+            <TaskMix stats={taskStats} />
+          </DashPanel>
         </div>
 
-        {/* ── Row 4: Project Health ──────────────────────────── */}
-        {projectHealth.length > 0 && (
-          <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-y-2 px-5 py-4 border-b border-gray-100">
-              <div>
-                <h2 className="text-sm font-semibold text-gray-900">Project Health</h2>
-                <p className="text-xs text-gray-400 mt-0.5">Active projects sorted by recent activity</p>
+        {/* ── Activity + this month ───────────────────────── */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <DashPanel
+            className="xl:col-span-2"
+            icon={<Glyph name="activity" className="w-[18px] h-[18px]" />}
+            title="Recent activity"
+            subtitle="Latest updates across the studio"
+            action={{ label: "Files", href: "/files" }}
+          >
+            <ActivityTimeline items={recentActivity} />
+          </DashPanel>
+
+          <DashPanel icon={<Glyph name="team-calendar" className="w-[18px] h-[18px]" />} title="This month" subtitle="Performance at a glance">
+            <div className="px-5 sm:px-6 pb-6">
+              <div className="flex items-start justify-around gap-2">
+                <Ring value={stats.monthCompletionRate} label="Task completion" />
+                <Ring value={stats.completionRate} label="Overall done" />
+                <Ring value={onTrackPct} label="Projects on track" />
               </div>
-              <div className="flex flex-wrap items-center gap-3 gap-y-2 text-xs text-gray-400">
-                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" /> On track</span>
-                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block" /> At risk</span>
-                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Critical</span>
-                <Link href="/projects" className="text-indigo-600 font-medium flex items-center gap-1 hover:text-indigo-800">
-                  All Projects <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
+              <dl className="mt-6 text-sm [&>div+div]:border-t [&>div+div]:border-gray-100">
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-gray-500">Tasks completed</dt>
+                  <dd className="font-semibold text-gray-900 tabular-nums">{stats.completedThisMonth}</dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-gray-500">Active clients</dt>
+                  <dd className="font-semibold text-gray-900 tabular-nums">{stats.activeClients}</dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-gray-500">Files in review</dt>
+                  <dd className="font-semibold text-gray-900 tabular-nums">{stats.filesInReview}</dd>
+                </div>
+                {canSeeMoney && (
+                  <div className="flex items-center justify-between py-2.5">
+                    <dt><Link href="/expenses" className="text-gray-500 hover:text-indigo-600">Expenses</Link></dt>
+                    <dd className="font-semibold text-gray-900 tabular-nums">
+                      {fmt(stats.expensesThisMonth ?? 0, data.currency)}
+                      {stats.pendingExpenses > 0 && (
+                        <span className="ml-2 chip pill-warn !h-5">{stats.pendingExpenses} pending</span>
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-gray-100">
-              {projectHealth.map((p) => <ProjectHealthRow key={p.id} project={p} />)}
-            </div>
-          </div>
-        )}
+          </DashPanel>
+        </div>
+      </>)}
 
-        {/* Upcoming Deadlines used to sit here. It repeated what the calendar
-            shows properly and what Needs Attention already flags, and dated
-            work is on My Calendar and the task list too — three places for the
-            same thing, none of them the one you would act in. */}
-        <SectionCard
-          title="Recent Activity"
-          subtitle="Latest updates across the platform"
-          action={{ label: "Files", href: "/files" }}
-        >
-          <ActivityFeed items={recentActivity} />
-        </SectionCard>
-
-        </>)}
-
+      {/* Reference panels — whose day it is, which days the office is shut.
+          Below the work because neither asks you to do anything. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <CelebrationsCard />
+        <HolidaysCard />
       </div>
     </div>
   );

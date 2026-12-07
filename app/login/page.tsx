@@ -6,7 +6,9 @@ import {
   ArrowRight, Loader2, Users, FolderKanban, FileText,
   Receipt, HardDrive, MessageSquare,
 } from "lucide-react";
-import { BrandLogo } from "@/components/ui/BrandLogo";
+import { BrandLogo, BrandLogoFull } from "@/components/ui/BrandLogo";
+import { BRAND } from "@/lib/brand";
+import { DevelopedBy } from "@/components/ui/DevelopedBy";
 
 const FEATURES = [
   { icon: Users,         label: "Client CRM",          desc: "Contacts, brand assets, tax info" },
@@ -183,49 +185,55 @@ export default function LoginPage() {
     setError(null);
   };
 
+  const inputCls =
+    "w-full px-4 py-3 text-sm rounded-xl bg-white/[0.04] border border-white/10 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500";
+  const btnCls =
+    "auth-cta w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-xl text-white transition disabled:opacity-60";
+  const labelCls = "block text-xs font-medium text-slate-400 mb-1.5";
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col lg:flex-row">
-      {/* ── Left: hero ── */}
-      <div className="relative flex-1 flex flex-col justify-between p-8 sm:p-12 lg:p-16 overflow-hidden">
-        {/* Ambient gradient */}
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full bg-indigo-600/20 blur-[120px]" />
-          <div className="absolute bottom-0 right-0 w-[420px] h-[420px] rounded-full bg-purple-600/10 blur-[120px]" />
+    <div className="auth-scene bg-slate-950 min-h-screen text-slate-100 flex flex-col lg:flex-row">
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative backdrop */}
+      <img src={BRAND.loginArt} alt="" aria-hidden="true" className="auth-art" />
+
+      {/* ── Left: the pitch ── */}
+      <div className="relative flex-1 flex flex-col justify-between p-6 sm:p-12 lg:p-16">
+        <div className="flex items-center gap-3 text-white">
+          {BRAND.id === "gloo" ? (
+            <>
+              <BrandLogoFull tone="onDark" className="h-9 w-auto" />
+              <span className="pl-3 border-l border-white/15 text-[10px] font-semibold tracking-[0.25em] uppercase text-slate-400">
+                {BRAND.product}
+              </span>
+            </>
+          ) : (
+            <>
+              <BrandLogo className="w-10 h-10" />
+              <div className="leading-tight">
+                <p className="text-xl font-bold tracking-tight">{BRAND.company}</p>
+                <p className="text-[10px] font-medium tracking-[0.25em] uppercase text-slate-400">{BRAND.product}</p>
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="relative">
-          <div className="flex items-center gap-3 text-white">
-            <BrandLogo className="w-10 h-10" />
-            <div className="leading-tight">
-              <p className="text-xl font-bold tracking-tight">Vibrnd</p>
-              <p className="text-[10px] font-medium tracking-[0.25em] uppercase text-slate-400">
-                Studio Flow
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative max-w-xl py-14 lg:py-0">
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[1.1]">
+        <div className="max-w-xl pt-10 pb-2 sm:py-12 lg:py-0">
+          <p className="page-eyebrow rise">The studio operating system</p>
+          <h1 className="mt-4 text-4xl sm:text-[56px] font-semibold tracking-tight leading-[1.04] text-white rise rise-1">
             Run your agency
-            <span className="block text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
-              on one flow.
-            </span>
+            <span className="block auth-gradient-text">on one flow.</span>
           </h1>
-          <p className="mt-5 text-slate-400 text-lg leading-relaxed">
+          <p className="mt-6 text-slate-400 text-base sm:text-lg leading-relaxed max-w-md rise rise-2">
             Clients, projects, tasks, quotes, invoices, receipts, files and
             team chat — connected end to end, built for creative studios.
           </p>
 
-          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="mt-10 hidden sm:grid grid-cols-2 gap-2.5 rise rise-3">
             {FEATURES.map(({ icon: Icon, label, desc }) => (
-              <div
-                key={label}
-                className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-3"
-              >
-                <Icon className="w-4 h-4 text-indigo-400 mt-0.5 flex-shrink-0" />
+              <div key={label} className="auth-feature flex items-start gap-3 rounded-2xl px-4 py-3">
+                <span className="kpi-icon !w-8 !h-8 !rounded-lg flex-shrink-0"><Icon className="w-4 h-4" /></span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-200">{label}</p>
+                  <p className="text-sm font-semibold text-slate-100">{label}</p>
                   <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
                 </div>
               </div>
@@ -233,15 +241,17 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="relative text-xs text-slate-600">
-          © {new Date().getFullYear()} Vibrnd · Studio Flow
-        </p>
+        <div className="hidden lg:inline-flex self-start items-center gap-4 text-xs text-slate-400 rounded-full bg-black/50 backdrop-blur-md border border-white/[0.06] px-4 py-1.5">
+          <span>© {new Date().getFullYear()} {BRAND.company} · {BRAND.product}</span>
+          <DevelopedBy tone="dark" />
+        </div>
       </div>
 
-      {/* ── Right: login card ── */}
-      <div className="flex items-center justify-center p-8 sm:p-12 lg:w-[480px] lg:border-l lg:border-white/[0.06] bg-slate-900/40">
-        <div className="w-full max-w-sm">
-          <h2 className="text-2xl font-bold tracking-tight">
+      {/* ── Right: sign-in card ── */}
+      <div className="relative flex items-center justify-center p-4 pb-10 sm:p-12 lg:w-[540px]">
+        <div className="auth-card glow-edge w-full max-w-[420px] rounded-[28px] p-7 sm:p-9 rise rise-2">
+          <span className="kpi-icon !w-11 !h-11 !rounded-2xl"><BrandLogo className="w-6 h-6" /></span>
+          <h2 className="mt-6 text-2xl font-semibold tracking-tight text-white">
             {phase === "setup" ? "Set your password" : phase === "rotate" ? "Choose a new password" : "Welcome back"}
           </h2>
           <p className="mt-2 text-sm text-slate-400">
@@ -258,7 +268,7 @@ export default function LoginPage() {
           </p>
 
           {error && (
-            <p className="mt-5 text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2.5">
+            <p role="alert" className="mt-5 text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2.5">
               {error}
             </p>
           )}
@@ -267,14 +277,12 @@ export default function LoginPage() {
           {phase === "email" && (
             <form onSubmit={submitEmail} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="email" className="block text-xs font-medium text-slate-400 mb-1.5">
-                  Work email
-                </label>
+                <label htmlFor="email" className={labelCls}>Work email</label>
                 <input
                   id="email" type="email" required autoFocus value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@youragency.com"
-                  className="w-full px-4 py-3 text-sm rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className={inputCls}
                 />
               </div>
               <label className="flex items-center gap-2.5 cursor-pointer select-none">
@@ -282,14 +290,11 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={remember}
                   onChange={(e) => { setRemember(e.target.checked); if (!e.target.checked) { try { localStorage.removeItem(REMEMBER_KEY); } catch { /* ignore */ } } }}
-                  className="w-4 h-4 rounded border-slate-600 bg-slate-900 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-900"
+                  className="w-4 h-4 rounded"
                 />
                 <span className="text-xs text-slate-400">Remember me on this device</span>
               </label>
-              <button
-                type="submit" disabled={loading}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white transition-colors disabled:opacity-60"
-              >
+              <button type="submit" disabled={loading} className={btnCls}>
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Continue <ArrowRight className="w-4 h-4" /></>}
               </button>
             </form>
@@ -299,20 +304,15 @@ export default function LoginPage() {
           {phase === "password" && (
             <form onSubmit={submitPassword} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="password" className="block text-xs font-medium text-slate-400 mb-1.5">
-                  Password
-                </label>
+                <label htmlFor="password" className={labelCls}>Password</label>
                 <input
                   id="password" type="password" required autoFocus value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Your password"
-                  className="w-full px-4 py-3 text-sm rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className={inputCls}
                 />
               </div>
-              <button
-                type="submit" disabled={loading}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white transition-colors disabled:opacity-60"
-              >
+              <button type="submit" disabled={loading} className={btnCls}>
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Sign in <ArrowRight className="w-4 h-4" /></>}
               </button>
               <button type="button" onClick={backToEmail} className="w-full text-center text-xs text-slate-500 hover:text-slate-300 transition-colors">
@@ -325,31 +325,24 @@ export default function LoginPage() {
           {phase === "setup" && (
             <form onSubmit={submitSetup} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="new-password" className="block text-xs font-medium text-slate-400 mb-1.5">
-                  New password
-                </label>
+                <label htmlFor="new-password" className={labelCls}>New password</label>
                 <input
                   id="new-password" type="password" required autoFocus value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
-                  className="w-full px-4 py-3 text-sm rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label htmlFor="confirm-password" className="block text-xs font-medium text-slate-400 mb-1.5">
-                  Confirm password
-                </label>
+                <label htmlFor="confirm-password" className={labelCls}>Confirm password</label>
                 <input
                   id="confirm-password" type="password" required value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   placeholder="Re-enter your password"
-                  className="w-full px-4 py-3 text-sm rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className={inputCls}
                 />
               </div>
-              <button
-                type="submit" disabled={loading}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white transition-colors disabled:opacity-60"
-              >
+              <button type="submit" disabled={loading} className={btnCls}>
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Set password &amp; continue <ArrowRight className="w-4 h-4" /></>}
               </button>
               <button type="button" onClick={backToEmail} className="w-full text-center text-xs text-slate-500 hover:text-slate-300 transition-colors">
@@ -361,31 +354,24 @@ export default function LoginPage() {
           {phase === "rotate" && (
             <form onSubmit={submitRotate} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="rotate-password" className="block text-xs font-medium text-slate-400 mb-1.5">
-                  New password
-                </label>
+                <label htmlFor="rotate-password" className={labelCls}>New password</label>
                 <input
                   id="rotate-password" type="password" required autoFocus value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
-                  className="w-full px-4 py-3 text-sm rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label htmlFor="rotate-confirm" className="block text-xs font-medium text-slate-400 mb-1.5">
-                  Confirm password
-                </label>
+                <label htmlFor="rotate-confirm" className={labelCls}>Confirm password</label>
                 <input
                   id="rotate-confirm" type="password" required value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   placeholder="Re-enter your password"
-                  className="w-full px-4 py-3 text-sm rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className={inputCls}
                 />
               </div>
-              <button
-                type="submit" disabled={loading}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white transition-colors disabled:opacity-60"
-              >
+              <button type="submit" disabled={loading} className={btnCls}>
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Save &amp; continue <ArrowRight className="w-4 h-4" /></>}
               </button>
               {/* No "use a different email" here on purpose: they are already
@@ -394,21 +380,22 @@ export default function LoginPage() {
           )}
 
           {phase === "email" && (
-            <div className="mt-8 rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-3.5">
+            <div className="mt-8 pt-6 border-t border-white/[0.08]">
               <p className="text-xs text-slate-500 leading-relaxed">
-                New agency? Workspaces are created by the Vibrnd team — once
+                New agency? Workspaces are created by the {BRAND.company} team — once
                 yours is set up, sign in here with your owner email to complete
                 onboarding.
               </p>
               <a
                 href="/request-access"
-                className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
+                className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:opacity-80 transition-opacity"
               >
                 Contact us to start a free trial <ArrowRight className="w-3.5 h-3.5" />
               </a>
             </div>
           )}
         </div>
+        <DevelopedBy tone="dark" className="lg:hidden absolute bottom-3 left-1/2 -translate-x-1/2" />
       </div>
     </div>
   );

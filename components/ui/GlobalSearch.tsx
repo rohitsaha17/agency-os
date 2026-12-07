@@ -26,6 +26,9 @@ const TYPE_META: Record<ResultType, { label: string; icon: React.ReactNode; colo
   message: { label: "Message", icon: <MessageSquare className="w-3.5 h-3.5" />, color: "text-sky-600 bg-sky-50" },
 };
 
+/** Fired by search buttons elsewhere (the rail) to open the palette. */
+export const OPEN_SEARCH_EVENT = "app:open-search";
+
 export function GlobalSearch({ hideTrigger = false }: {
   /**
    * Mount the Cmd/Ctrl+K handler and the dialog without drawing the search
@@ -52,8 +55,13 @@ export function GlobalSearch({ hideTrigger = false }: {
       }
       if (e.key === "Escape") setOpen(false);
     };
+    const openFromButton = () => setOpen(true);
     window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    window.addEventListener(OPEN_SEARCH_EVENT, openFromButton);
+    return () => {
+      window.removeEventListener("keydown", handler);
+      window.removeEventListener(OPEN_SEARCH_EVENT, openFromButton);
+    };
   }, []);
 
   useEffect(() => {

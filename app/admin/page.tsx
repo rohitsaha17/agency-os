@@ -7,6 +7,7 @@ import {
   ImageIcon,
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { BRAND } from "@/lib/brand";
 
 /** Plan status pill: Full, active Trial (with days left), or Trial ended. */
 function PlanBadge({ plan, trialEndsAt }: { plan: "TRIAL" | "FULL"; trialEndsAt: string | null }) {
@@ -40,7 +41,7 @@ interface Tenant {
   plan: "TRIAL" | "FULL";
   trialEndsAt: string | null;
   uploadLimitMb: number;
-  /** Chrome carries this workspace's own logo instead of the Vibrnd mark. */
+  /** Chrome carries this workspace's own logo instead of the brand mark. */
   whiteLabel: boolean;
   /** Whether they have actually uploaded one — the flag is moot without it. */
   hasLogo: boolean;
@@ -289,12 +290,12 @@ export default function PlatformAdminPage() {
   /* ── Key gate ─────────────────────────────────────────────── */
   if (!adminKey) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-        <div className="w-full max-w-sm">
+      <div className="auth-scene min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+        <div className="w-full max-w-sm auth-card glow-edge rounded-[28px] p-7 sm:p-9">
           <div className="flex items-center gap-3 text-white mb-8 justify-center">
             <BrandLogo className="w-9 h-9" />
             <div className="leading-tight">
-              <p className="text-lg font-bold tracking-tight">Vibrnd</p>
+              <p className="text-lg font-bold tracking-tight">{BRAND.company}</p>
               <p className="text-[9px] font-medium tracking-[0.25em] uppercase text-slate-400">Platform Admin</p>
             </div>
           </div>
@@ -338,7 +339,7 @@ export default function PlatformAdminPage() {
           <div className="flex items-center gap-3 text-white">
             <BrandLogo className="w-8 h-8" />
             <div className="leading-tight">
-              <p className="text-base font-bold tracking-tight">Vibrnd Studio Flow</p>
+              <p className="text-base font-bold tracking-tight">{BRAND.fullName}</p>
               <p className="text-[9px] font-medium tracking-[0.25em] uppercase text-slate-400">Platform Admin · Tenants</p>
             </div>
           </div>
@@ -615,7 +616,7 @@ export default function PlatformAdminPage() {
                                 t.id,
                                 { whiteLabel: !t.whiteLabel },
                                 t.whiteLabel
-                                  ? "Back to the Vibrnd mark."
+                                  ? `Back to the ${BRAND.company} mark.`
                                   : "Their own logo now shows in the sidebar.",
                               )}
                               disabled={planBusy === t.id || (!t.whiteLabel && !t.hasLogo)}
@@ -630,7 +631,7 @@ export default function PlatformAdminPage() {
                           </div>
                           <p className="text-xs text-slate-500">
                             {t.hasLogo
-                              ? "Replaces the Vibrnd mark in their sidebar. It sits on dark chrome, so check it reads against the black above."
+                              ? `Replaces the ${BRAND.company} mark in their sidebar. It sits on dark chrome, so check it reads against the black above.`
                               : "Upload one here, or they can add it themselves in Settings. Same logo either way."}
                           </p>
                           {logoError && (

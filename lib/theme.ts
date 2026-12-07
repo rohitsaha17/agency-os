@@ -22,15 +22,19 @@
  * something half-styled.
  */
 
+import { BRAND } from "@/lib/brand";
+
 export const WORKSPACE_THEMES = ["default", "glo"] as const;
 
 export type WorkspaceTheme = (typeof WORKSPACE_THEMES)[number];
 
 /** Narrow whatever the database holds to a theme this build can render. */
 export function resolveTheme(raw: unknown): WorkspaceTheme {
-  return typeof raw === "string" && (WORKSPACE_THEMES as readonly string[]).includes(raw)
+  const known = typeof raw === "string" && (WORKSPACE_THEMES as readonly string[]).includes(raw)
     ? (raw as WorkspaceTheme)
     : "default";
+  // A workspace that names no theme of its own wears the deployment's brand.
+  return known === "default" ? BRAND.defaultTheme : known;
 }
 
 /**

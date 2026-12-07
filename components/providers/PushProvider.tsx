@@ -121,7 +121,7 @@ export function PushProvider() {
         <button
           onClick={enable}
           disabled={busy}
-          className="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full text-white disabled:opacity-60 bg-[var(--glo-accent,#6366f1)]"
+          className="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full text-white disabled:opacity-60 bg-[var(--accent)]"
         >
           {busy ? "…" : "Enable"}
         </button>

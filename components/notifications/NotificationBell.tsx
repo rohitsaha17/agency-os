@@ -1,8 +1,9 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck } from "lucide-react";
+import { CheckCheck } from "lucide-react";
 import { useNotifications, patchNotifications, type NotificationItem } from "@/lib/useNotifications";
 
 function timeAgo(iso: string) {
@@ -79,26 +80,26 @@ export function NotificationBell({ align = "left" }: { align?: "left" | "right" 
     <div ref={rootRef} className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="relative p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+        className="relative p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
         aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
       >
-        <Bell className="w-4.5 h-4.5" />
+        <Glyph name="notifications" className="w-[18px] h-[18px]" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] flex items-center justify-center px-1 text-[10px] font-semibold leading-none text-white bg-indigo-500 rounded-full ring-2 ring-slate-900">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] flex items-center justify-center px-1 text-[10px] font-semibold leading-none text-white bg-indigo-500 rounded-full ring-2 ring-surface">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className={`absolute ${align === "right" ? "right-0" : "left-0"} top-full mt-2 w-80 max-h-[420px] flex flex-col rounded-xl bg-white dark:bg-slate-800 shadow-2xl border border-gray-200 dark:border-slate-700 z-50 overflow-hidden`}>
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100 dark:border-slate-700">
-            <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">Notifications</span>
+        <div className={`absolute ${align === "right" ? "right-0" : "left-0"} top-full mt-2 w-80 max-h-[420px] flex flex-col rounded-2xl bg-white shadow-2xl border border-gray-200 z-50 overflow-hidden`}>
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100">
+            <span className="text-sm font-semibold text-gray-900">Notifications</span>
             <div className="flex items-center gap-3">
               {unreadCount > 0 && (
                 <button
                   onClick={markAllRead}
-                  className="flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                  className="flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   Mark all read
@@ -106,7 +107,7 @@ export function NotificationBell({ align = "left" }: { align?: "left" | "right" 
               )}
               <button
                 onClick={() => { setOpen(false); router.push("/notifications"); }}
-                className="text-xs font-medium text-gray-500 dark:text-slate-400 hover:underline"
+                className="text-xs font-medium text-gray-500 hover:underline"
               >
                 View all
               </button>
@@ -115,16 +116,16 @@ export function NotificationBell({ align = "left" }: { align?: "left" | "right" 
 
           <div className="flex-1 overflow-y-auto">
             {items.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-gray-400 dark:text-slate-500">
+              <p className="px-4 py-8 text-center text-sm text-gray-400">
                 Nothing here yet — you&apos;ll see task updates and mentions.
               </p>
             ) : (
-              <ul className="divide-y divide-gray-100 dark:divide-slate-700/60">
+              <ul className="divide-y divide-gray-100">
                 {items.map((n) => (
                   <li key={n.id}>
                     <button
                       onClick={() => { markRead(n); follow(n); }}
-                      className={`w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-700/40 transition-colors ${
+                      className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors ${
                         n.readAt ? "opacity-70" : ""
                       }`}
                     >
@@ -133,15 +134,15 @@ export function NotificationBell({ align = "left" }: { align?: "left" | "right" 
                           <span className="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0 mt-1.5" />
                         )}
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[13px] font-medium text-gray-900 dark:text-slate-100 leading-snug">
+                          <span className="block text-[13px] font-medium text-gray-900 leading-snug">
                             {n.title}
                           </span>
                           {n.body && (
-                            <span className="block text-xs text-gray-500 dark:text-slate-400 mt-0.5 leading-snug">
+                            <span className="block text-xs text-gray-500 mt-0.5 leading-snug">
                               {n.body}
                             </span>
                           )}
-                          <span className="block text-[11px] text-gray-400 dark:text-slate-500 mt-1">
+                          <span className="block text-[11px] text-gray-400 mt-1">
                             {timeAgo(n.createdAt)}
                           </span>
                         </span>

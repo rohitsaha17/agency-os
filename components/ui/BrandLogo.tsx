@@ -1,19 +1,17 @@
 /* eslint-disable @next/next/no-img-element */
 
+import { BRAND } from "@/lib/brand";
+
 /**
- * Vibrnd Studio Flow — brand mark.
+ * The deployment's brand mark (see lib/brand.ts).
  *
- * Uses the ORIGINAL logo artwork, background-removed and cropped to the
- * mark (bold V + reels icon):
+ * Vibrnd: public/logo-mark.png — a black glyph on transparent, so on dark
+ * surfaces it is flipped white with a CSS invert (transparency survives).
+ * Gloo: the orange star, which reads on both light and dark and is never
+ * inverted (an inverted orange is blue).
  *
- *   public/logo-mark.png — mark only, black on transparent
- *   public/logo-full.png — full lockup (mark + VIBRND Studio Flow text)
- *
- * The mark is black; on dark chrome we render it white via a CSS invert
- * filter (transparency is preserved, so only the glyph flips color).
- *
- * `tone="onDark"` (default) → white mark for dark surfaces.
- * `tone="onLight"`          → original black mark for light surfaces.
+ * `tone="onDark"` (default) → mark for dark surfaces.
+ * `tone="onLight"`          → mark for light surfaces.
  */
 export function BrandLogo({
   className,
@@ -22,16 +20,23 @@ export function BrandLogo({
   className?: string;
   tone?: "onDark" | "onLight";
 }) {
+  const invert = BRAND.markInverts && tone === "onDark";
   return (
     <img
-      src="/logo-mark.png"
+      src={BRAND.mark}
       alt=""
       aria-hidden="true"
       draggable={false}
-      className={`object-contain select-none ${tone === "onDark" ? "invert" : ""} ${className ?? ""}`}
+      className={`object-contain select-none ${invert ? "invert" : ""} ${className ?? ""}`}
     />
   );
 }
+
+/**
+ * For a mark drawn on a surface that follows the theme (light card in light
+ * mode, dark card in dark mode): the classes that keep it legible in both.
+ */
+export const brandMarkThemeClass = BRAND.markInverts ? "dark:invert" : "";
 
 /** Full logo lockup (mark + wordmark) — for marketing-style surfaces. */
 export function BrandLogoFull({
@@ -41,12 +46,17 @@ export function BrandLogoFull({
   className?: string;
   tone?: "onDark" | "onLight";
 }) {
+  // A brand with separate light/dark artwork uses it as drawn; one with a
+  // single black lockup inverts it for dark surfaces.
+  const separate = BRAND.logoOnDark !== BRAND.logoOnLight;
+  const src = tone === "onDark" ? BRAND.logoOnDark : BRAND.logoOnLight;
+  const invert = !separate && tone === "onDark";
   return (
     <img
-      src="/logo-full.png"
-      alt="Vibrnd Studio Flow"
+      src={src}
+      alt={BRAND.fullName}
       draggable={false}
-      className={`object-contain select-none ${tone === "onDark" ? "invert" : ""} ${className ?? ""}`}
+      className={`object-contain select-none ${invert ? "invert" : ""} ${className ?? ""}`}
     />
   );
 }
@@ -63,9 +73,9 @@ export function BrandLockup({
     <span className="inline-flex items-center gap-2.5">
       <BrandLogo className={markClassName} />
       <span className={`font-bold leading-none tracking-tight ${textClassName}`}>
-        Vibrnd
+        {BRAND.company}
         <span className="block text-[0.62em] font-medium tracking-widest uppercase opacity-70 mt-0.5">
-          Studio Flow
+          {BRAND.product}
         </span>
       </span>
     </span>

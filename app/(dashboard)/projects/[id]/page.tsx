@@ -133,7 +133,7 @@ function ProgressRing({ progress }: { progress: number }) {
   const r = 20, circ = 2 * Math.PI * r;
   const offset = circ - (progress / 100) * circ;
   const color = progress >= 75 ? "#10b981"
-    : progress >= 40 ? "var(--glo-accent, #6366f1)"
+    : progress >= 40 ? "var(--accent)"
     : "#d1d5db";
   return (
     <svg width="52" height="52" viewBox="0 0 52 52" className="-rotate-90">
@@ -855,7 +855,7 @@ export default function ProjectDetailPage() {
   if (loading) {
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-5 animate-pulse">
+        <div className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5 animate-pulse">
           <div className="h-4 bg-gray-200 rounded w-48 mb-3" />
           <div className="h-7 bg-gray-200 rounded w-72" />
         </div>
@@ -877,7 +877,7 @@ export default function ProjectDetailPage() {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-shrink-0">
+      <div className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-shrink-0">
         {/* Back, then the trail. The breadcrumb says where you are; this says
             how to leave, and matches the client page. */}
         <button
@@ -1059,13 +1059,13 @@ export default function ProjectDetailPage() {
         second not at all.
       */}
       {(project.members?.length ?? 0) > 0 && (
-        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-2.5">
+        <div className="page-strip px-4 sm:px-6 lg:px-8 py-2.5">
           <ProjectTeam members={project.members ?? []} />
         </div>
       )}
 
       {/* Page tabs */}
-      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8">
+      <div className="page-strip px-4 sm:px-6 lg:px-8">
         <div className="overflow-x-auto scrollbar-none -mb-px">
         <div className="flex items-center gap-1 whitespace-nowrap">
           {([

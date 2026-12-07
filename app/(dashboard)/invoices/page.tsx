@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -511,7 +512,7 @@ function InvoicesPageInner() {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Header */}
-      <div className="hero-wash bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-shrink-0">
+      <div className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-shrink-0">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:justify-between mb-5">
           <div>
             <h1 className="text-xl font-semibold text-gray-900">Invoices</h1>
@@ -523,15 +524,15 @@ function InvoicesPageInner() {
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
           {[
-            { label: "Total Invoices",  value: invoices.length,              sub: "records",         icon: <Receipt className="w-4 h-4 text-gray-400" /> },
-            { label: "Collected",       value: formatMoney(totalRevenue, displayCurrency), sub: "paid",      icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" /> },
-            { label: "Outstanding",     value: formatMoney(outstanding, displayCurrency),  sub: "pending",   icon: <CreditCard className="w-4 h-4 text-indigo-400" /> },
-            { label: "Overdue",         value: overdue,                       sub: "need attention",  icon: <Clock className="w-4 h-4 text-red-400" /> },
+            { label: "Total Invoices",  value: invoices.length,              sub: "records",         icon: <Glyph name="invoices" className="w-4 h-4" /> },
+            { label: "Collected",       value: formatMoney(totalRevenue, displayCurrency), sub: "paid",      icon: <Glyph name="wallet" className="w-4 h-4" /> },
+            { label: "Outstanding",     value: formatMoney(outstanding, displayCurrency),  sub: "pending",   icon: <CreditCard className="w-4 h-4" /> },
+            { label: "Overdue",         value: overdue,                       sub: "need attention",  icon: <Glyph name="alert" className="w-4 h-4" /> },
           ].map((s) => (
-            <div key={s.label} className="bg-gray-50 rounded-xl px-4 py-3">
-              <div className="flex items-center gap-2 mb-1">{s.icon}<span className="text-xs text-gray-500">{s.label}</span></div>
-              <p className="text-lg font-semibold text-gray-900">{s.value}</p>
-              <p className="text-xs text-gray-400">{s.sub}</p>
+            <div key={s.label} className="kpi">
+              <div className="relative flex items-center gap-2.5 mb-2"><span className="kpi-icon !w-8 !h-8 !rounded-lg">{s.icon}</span><span className="text-xs font-medium text-gray-500">{s.label}</span></div>
+              <p className="relative font-display text-xl font-semibold text-gray-900 tabular-nums truncate">{s.value}</p>
+              <p className="relative text-xs text-gray-400">{s.sub}</p>
             </div>
           ))}
         </div>

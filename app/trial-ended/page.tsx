@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { Clock, Mail } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { BRAND } from "@/lib/brand";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { verifySession, SESSION_COOKIE } from "@/lib/session";
 
@@ -33,13 +34,15 @@ export default async function TrialEndedPage() {
   if (!expired) redirect("/");
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-md text-center">
+    <div className="auth-scene min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative backdrop */}
+      <img src={BRAND.loginArt} alt="" aria-hidden="true" className="auth-art" />
+      <div className="w-full max-w-md text-center auth-card glow-edge rounded-[28px] p-7 sm:p-9">
         <div className="flex items-center justify-center gap-3 text-white mb-8">
           <BrandLogo className="w-9 h-9" />
           <div className="leading-tight text-left">
-            <p className="text-lg font-bold tracking-tight">Vibrnd</p>
-            <p className="text-[10px] font-medium tracking-[0.25em] uppercase text-slate-400">Studio Flow</p>
+            <p className="text-lg font-bold tracking-tight">{BRAND.company}</p>
+            <p className="text-[10px] font-medium tracking-[0.25em] uppercase text-slate-400">{BRAND.product}</p>
           </div>
         </div>
 
@@ -53,7 +56,7 @@ export default async function TrialEndedPage() {
         </p>
 
         <a
-          href="mailto:hello@vibrnd.studio?subject=Upgrade%20my%20Vibrnd%20workspace"
+          href={`mailto:${BRAND.contactEmail}?subject=${encodeURIComponent(`Upgrade my ${BRAND.company} workspace`)}`}
           className="mt-7 inline-flex items-center justify-center gap-2 w-full px-4 py-3 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
         >
           <Mail className="w-4 h-4" /> Contact us to upgrade

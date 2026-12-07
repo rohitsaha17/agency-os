@@ -52,6 +52,7 @@
 
 import { useEffect, useLayoutEffect } from "react";
 import { ALL_THEME_CLASSES, themeClass, type WorkspaceTheme } from "@/lib/theme";
+import { BRAND } from "@/lib/brand";
 
 /**
  * useLayoutEffect on the client, useEffect on the server.
@@ -71,10 +72,14 @@ export function WorkspaceThemeClass({ theme }: { theme: WorkspaceTheme }) {
     root.classList.remove(...ALL_THEME_CLASSES);
     if (applied) root.classList.add(applied);
 
-    // Leaving the dashboard leaves the theme behind with it. Without this a
-    // client navigation out to /set-password would keep a tenant's colours on
-    // a page that is not theirs.
-    return () => root.classList.remove(...ALL_THEME_CLASSES);
+    // Leaving the dashboard leaves the tenant's theme behind with it, so a
+    // client navigation out to /set-password doesn't keep their colours — and
+    // the deployment's own brand theme, which the root layout set, comes back.
+    return () => {
+      root.classList.remove(...ALL_THEME_CLASSES);
+      const brand = themeClass(BRAND.defaultTheme);
+      if (brand) root.classList.add(brand);
+    };
   }, [applied]);
 
   const script =

@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { BRAND } from "@/lib/brand";
 import { Select } from "@/components/ui/Select";
 
 /** Max logo size — stored as a base64 data-URL on the Organization row. */
@@ -94,7 +95,9 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="auth-scene min-h-screen bg-slate-950 text-slate-100">
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative backdrop */}
+      <img src={BRAND.loginArt} alt="" aria-hidden="true" className="auth-art" />
       {/* Ambient gradient */}
       <div className="pointer-events-none fixed inset-0">
         <div className="absolute -top-40 left-1/4 w-[520px] h-[520px] rounded-full bg-indigo-600/15 blur-[130px]" />
@@ -110,7 +113,7 @@ export default function OnboardingPage() {
                 (e.g. Gloo) sees its own name and no product subtitle. */}
             <p className="text-lg font-bold tracking-tight">{me?.organization?.name?.trim() || "Welcome"}</p>
             {!me?.organization?.whiteLabel && (
-              <p className="text-[9px] font-medium tracking-[0.25em] uppercase text-slate-400">Studio Flow</p>
+              <p className="text-[9px] font-medium tracking-[0.25em] uppercase text-slate-400">{BRAND.product}</p>
             )}
           </div>
         </div>
@@ -131,7 +134,7 @@ export default function OnboardingPage() {
           )}
 
           {/* Agency identity */}
-          <section className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
+          <section className="rounded-3xl auth-card p-6">
             <div className="flex items-center gap-2 mb-5">
               <Building2 className="w-4 h-4 text-indigo-400" />
               <h2 className="text-sm font-semibold">Agency identity</h2>
@@ -142,8 +145,8 @@ export default function OnboardingPage() {
                 <input
                   type="text" required value={form.name}
                   onChange={(e) => set("name", e.target.value)}
-                  placeholder="e.g. Vibrnd Creative Studio"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="e.g. Northwind Creative"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
               <div>
@@ -152,7 +155,7 @@ export default function OnboardingPage() {
                   type="email" value={form.email}
                   onChange={(e) => set("email", e.target.value)}
                   placeholder="hello@youragency.com"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
               <div>
@@ -161,7 +164,7 @@ export default function OnboardingPage() {
                   type="tel" value={form.phone}
                   onChange={(e) => set("phone", e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
               <div>
@@ -170,7 +173,7 @@ export default function OnboardingPage() {
                   type="text" value={form.website}
                   onChange={(e) => set("website", e.target.value)}
                   placeholder="youragency.com"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
               <div>
@@ -225,7 +228,7 @@ export default function OnboardingPage() {
           </section>
 
           {/* Location */}
-          <section className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
+          <section className="rounded-3xl auth-card p-6">
             <div className="flex items-center gap-2 mb-5">
               <MapPin className="w-4 h-4 text-indigo-400" />
               <h2 className="text-sm font-semibold">Location</h2>
@@ -237,7 +240,7 @@ export default function OnboardingPage() {
                   type="text" value={form.address}
                   onChange={(e) => set("address", e.target.value)}
                   placeholder="Street address"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
               <div>
@@ -245,7 +248,7 @@ export default function OnboardingPage() {
                 <input
                   type="text" value={form.city}
                   onChange={(e) => set("city", e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
               <div>
@@ -253,14 +256,14 @@ export default function OnboardingPage() {
                 <input
                   type="text" value={form.country}
                   onChange={(e) => set("country", e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>
           </section>
 
           {/* Regional */}
-          <section className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
+          <section className="rounded-3xl auth-card p-6">
             <div className="flex items-center gap-2 mb-5">
               <Globe2 className="w-4 h-4 text-indigo-400" />
               <h2 className="text-sm font-semibold">Regional defaults</h2>

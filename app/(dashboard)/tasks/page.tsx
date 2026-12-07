@@ -1386,7 +1386,7 @@ function TasksBoardInner() {
     // (the dashboard shell is min-h-screen, so h-full alone can't resolve).
     <div className="flex flex-col task-shell min-h-0">
       {/* ── Page header ── */}
-      <div className="hero-wash bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex-shrink-0">
+      <div className="page-strip px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex-shrink-0">
         {/*
           A link pointed at a task that is not here.
 

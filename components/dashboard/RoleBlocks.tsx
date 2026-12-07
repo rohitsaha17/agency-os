@@ -12,11 +12,11 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  Bell,
-  ClipboardCheck, CalendarClock,
+  CalendarClock,
   IndianRupee, Users, ChevronRight,
 } from "lucide-react";
 import { formatMoney } from "@/lib/money";
+import { Glyph } from "@/components/ui/Glyph";
 
 interface Payload {
   blocks: { myWork: boolean; review: boolean; planning: boolean; money: boolean; team: boolean };
@@ -70,34 +70,23 @@ function Card({ title, action, children, icon, urgent, count }: {
   count?: number;
 }) {
   return (
-    <div className={`relative overflow-hidden rounded-2xl border ${
-      urgent
-        ? "border-indigo-300 dark:border-indigo-500/40"
-        : "border-gray-200 dark:border-white/[0.07]"
-    } bg-white dark:bg-slate-900`}>
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${
-          urgent
-            ? "from-indigo-500/[0.16] via-indigo-500/[0.04] to-transparent"
-            : "from-indigo-500/[0.06] via-transparent to-transparent"
-        }`}
-      />
-      <div className="relative p-4">
-        <div className="flex items-center gap-2.5 mb-3">
+    <div className={`dash-panel overflow-hidden ${urgent ? "glow-edge" : ""}`}>
+      {urgent && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/[0.14] via-indigo-500/[0.03] to-transparent"
+        />
+      )}
+      <div className="relative p-5 sm:p-6">
+        <div className="flex items-center gap-3 mb-4">
           {icon && (
-            <span
-              aria-hidden="true"
-              className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"
-            >
+            <span aria-hidden="true" className="kpi-icon !w-9 !h-9 !rounded-xl flex-shrink-0">
               {icon}
             </span>
           )}
-          <h3 className="text-sm font-semibold text-gray-900 truncate">{title}</h3>
+          <h3 className="text-[15px] font-semibold text-gray-900 truncate">{title}</h3>
           {typeof count === "number" && count > 0 && (
-            <span className="text-[10px] font-bold min-w-[18px] h-[18px] px-1.5 rounded-full bg-indigo-600 text-white flex items-center justify-center flex-shrink-0">
-              {count}
-            </span>
+            <span className="rail-badge flex-shrink-0">{count}</span>
           )}
           <span className="ml-auto flex-shrink-0">{action}</span>
         </div>
@@ -124,9 +113,9 @@ const TONE: Record<string, string> = {
 /** One number in the at-a-glance card. The whole tile is the link. */
 function Stat({ label, value, tone, href }: { label: string; value: number; tone: string; href: string }) {
   return (
-    <Link href={href} className={`rounded-lg border px-2.5 py-2 transition-colors ${TONE[tone] ?? TONE.neutral}`}>
-      <p className="text-lg font-bold tabular-nums leading-none">{value}</p>
-      <p className="text-[10px] font-medium mt-1 opacity-70 truncate">{label}</p>
+    <Link href={href} className={`rounded-2xl border px-3 py-2.5 transition-colors ${TONE[tone] ?? TONE.neutral}`}>
+      <p className="font-display text-xl font-semibold tabular-nums leading-none">{value}</p>
+      <p className="text-[11px] font-medium mt-1.5 opacity-75 truncate">{label}</p>
     </Link>
   );
 }
@@ -143,8 +132,8 @@ export function RoleBlocks({ currency = "USD" }: { currency?: string }) {
 
   if (!d) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        {[1, 2].map((i) => <div key={i} className="h-40 bg-gray-100 rounded-xl animate-pulse" />)}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {[1, 2].map((i) => <div key={i} className="h-44 skeleton rounded-3xl" />)}
       </div>
     );
   }
@@ -156,14 +145,14 @@ export function RoleBlocks({ currency = "USD" }: { currency?: string }) {
   const attention = s.overdue + s.changesRequested;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
       {/* ── Everyone: your work at a glance ──
           Numbers, not another copy of the task list. The full list is the
           "My Tasks" card below; this one is the summary you scan first. */}
       <Card
         title="Your work at a glance"
-        icon={<Bell className="w-4 h-4" />}
+        icon={<Glyph name="tasks" className="w-[18px] h-[18px]" />}
         urgent={attention > 0}
         count={attention}
       >
@@ -186,6 +175,7 @@ export function RoleBlocks({ currency = "USD" }: { currency?: string }) {
       {d.blocks.review && (
         <Card
           title="Waiting on your review"
+          icon={<Glyph name="approvals" className="w-[18px] h-[18px]" />}
           action={
             <Link href="/tasks?tab=approvals" className="text-xs text-indigo-600 hover:underline">
               Open inbox
@@ -197,7 +187,7 @@ export function RoleBlocks({ currency = "USD" }: { currency?: string }) {
           ) : (
             <Link href="/tasks?tab=approvals"
               className="flex items-center gap-3 px-3 py-3 rounded-lg bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors">
-              <ClipboardCheck className="w-5 h-5 text-indigo-600 flex-shrink-0" />
+              <Glyph name="approvals" className="w-5 h-5 text-indigo-600" />
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-indigo-900">
                   {d.review.awaiting} piece{d.review.awaiting === 1 ? "" : "s"} of work submitted
@@ -212,7 +202,7 @@ export function RoleBlocks({ currency = "USD" }: { currency?: string }) {
 
       {/* ── Planners: how each cycle is going ── */}
       {d.blocks.planning && (
-        <Card title="My projects this cycle">
+        <Card title="My projects this cycle" icon={<Glyph name="projects" className="w-[18px] h-[18px]" />}>
           {planning.projects.length === 0 ? (
             <p className="text-sm text-gray-400 py-4 text-center">No open cycles.</p>
           ) : (
@@ -264,6 +254,7 @@ export function RoleBlocks({ currency = "USD" }: { currency?: string }) {
       {d.blocks.money && money && (
         <Card
           title="Money"
+          icon={<Glyph name="wallet" className="w-[18px] h-[18px]" />}
           action={<Link href="/invoices" className="text-xs text-indigo-600 hover:underline">Invoices</Link>}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -294,7 +285,7 @@ export function RoleBlocks({ currency = "USD" }: { currency?: string }) {
 
       {/* ── Team workload ── */}
       {d.blocks.team && team.length > 0 && (
-        <Card title="Team workload">
+        <Card title="Team workload" icon={<Glyph name="people" className="w-[18px] h-[18px]" />}>
           <div className="space-y-1.5">
             {team.slice(0, 6).map((u) => (
               <div key={u.id} className="flex items-center gap-2 text-xs">

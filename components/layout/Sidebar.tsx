@@ -5,17 +5,24 @@ import { useCurrentUser, signOut } from "@/lib/useCurrentUser";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  History,
-  LayoutDashboard, Users, FolderKanban, CheckSquare,
-  Calendar, CalendarClock, Receipt, Settings,
-  HardDrive, TrendingDown, Scroll, Menu, X,
-  Sun, MessageSquare, LogOut, BarChart3,
-  PanelLeftClose, PanelLeftOpen, ShieldCheck, UserCog,
+  Menu, X, Sun, LogOut, PanelLeftClose, PanelLeftOpen, Moon,
 } from "lucide-react";
+import { Glyph, glyph } from "@/components/ui/Glyph";
+import { DevelopedBy } from "@/components/ui/DevelopedBy";
+
+/** Module glyphs — the app's own icon set (see components/ui/Glyph). */
+const G = {
+  dashboard: glyph("dashboard"), clients: glyph("clients"), projects: glyph("projects"),
+  tasks: glyph("tasks"), approvals: glyph("approvals"), myCalendar: glyph("my-calendar"),
+  messages: glyph("messages"), teamCalendar: glyph("team-calendar"), files: glyph("files"),
+  reports: glyph("reports"), activity: glyph("activity"), people: glyph("people"),
+  expenses: glyph("expenses"), contracts: glyph("contracts"), invoices: glyph("invoices"),
+};
 import { ThemeToggle, ThemeToggleIcon } from "@/components/ui/ThemeToggle";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useTheme } from "@/components/providers/ThemeProvider";
-import { GlobalSearch } from "@/components/ui/GlobalSearch";
+import { GlobalSearch, OPEN_SEARCH_EVENT } from "@/components/ui/GlobalSearch";
+import { BRAND } from "@/lib/brand";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { can, isLimitedAccess, limitedAccessAllows, type Capability } from "@/lib/permissions";
 
@@ -26,14 +33,39 @@ import { can, isLimitedAccess, limitedAccessAllows, type Capability } from "@/li
  * which is a small thing to hit with a thumb.
  */
 function DarkModeRow() {
+  const { isDark } = useTheme();
   return (
-    <label className="flex items-center justify-between gap-3 px-3 py-2.5 min-h-[44px] rounded-lg cursor-pointer hover:bg-white/[0.05] transition-colors">
-      <span className="flex items-center gap-2.5 text-sm sm:text-xs font-medium text-slate-400">
-        <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-500" />
-        Dark mode
+    <label className="rail-link gap-3 px-3 py-2 min-h-[44px] cursor-pointer justify-between">
+      <span className="flex items-center gap-3">
+        {isDark ? <Moon className="rail-icon w-4 h-4" /> : <Sun className="rail-icon w-4 h-4" />}
+        {isDark ? "Dark mode" : "Light mode"}
       </span>
       <ThemeToggle />
     </label>
+  );
+}
+
+/** Opens the command palette — the same one Cmd/Ctrl+K opens. */
+function SearchButton({ collapsed }: { collapsed?: boolean }) {
+  const open = () => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT));
+  if (collapsed) {
+    return (
+      <button type="button" onClick={open} title="Search (⌘K)" aria-label="Search"
+        className="rail-link justify-center w-full py-2.5">
+        <Glyph name="search" className="rail-icon w-4 h-4" />
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={open}
+      className="w-full flex items-center gap-2.5 h-10 px-3 rounded-xl text-sm text-gray-500 bg-gray-50 border border-gray-200 hover:border-gray-300 hover:text-gray-700 transition-colors"
+    >
+      <Glyph name="search" className="w-4 h-4" />
+      <span className="flex-1 text-left">Search anything…</span>
+      <kbd className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md border border-gray-200 bg-white text-gray-500">⌘K</kbd>
+    </button>
   );
 }
 
@@ -45,31 +77,31 @@ function DarkModeRow() {
 // null` means "anyone signed in". The server is still the real gate.
 const navItems: {
   group: string;
-  links: { href: string; label: string; icon: typeof Users; need: Capability | null }[];
+  links: { href: string; label: string; icon: React.ElementType; need: Capability | null }[];
 }[] = [
   {
     group: "Main",
     links: [
-      { href: "/",          label: "Dashboard",    icon: LayoutDashboard, need: null              },
-      { href: "/clients",   label: "Clients",      icon: Users,           need: "clients.manage"  },
+      { href: "/",          label: "Dashboard",    icon: G.dashboard, need: null              },
+      { href: "/clients",   label: "Clients",      icon: G.clients,           need: "clients.manage"  },
       // Everyone works inside projects, so everyone gets the list. What you
       // see on a project is already scoped by role — an editor's board shows
       // their own tasks and none of the commercial tabs. Hiding the entry only
       // meant reaching a project you're on took a breadcrumb from somewhere else.
-      { href: "/projects",  label: "Projects",     icon: FolderKanban,    need: null              },
+      { href: "/projects",  label: "Projects",     icon: G.projects,    need: null              },
     ],
   },
   {
     group: "Work",
     links: [
-      { href: "/tasks",        label: "Tasks",        icon: CheckSquare,   need: null                },
+      { href: "/tasks",        label: "Tasks",        icon: G.tasks,   need: null                },
       // Reviewing is its own job with its own queue, so it gets its own entry
       // rather than hiding behind a button on the tasks page.
-      { href: "/approvals",    label: "Approvals",    icon: ShieldCheck,   need: "tasks.review"      },
-      { href: "/my-calendar",  label: "My Calendar",  icon: CalendarClock, need: null                },
+      { href: "/approvals",    label: "Approvals",    icon: G.approvals,   need: "tasks.review"      },
+      { href: "/my-calendar",  label: "My Calendar",  icon: G.myCalendar, need: null                },
       // Team availability moved into People (/hr) as a tab, so it's no longer a
       // top-level nav entry.
-      { href: "/messages",     label: "Messages",     icon: MessageSquare, need: null                },
+      { href: "/messages",     label: "Messages",     icon: G.messages, need: null                },
       // "Calendar" next to "My Calendar" gave no clue which was which, so a
       // manager looking for the reel somebody else was scheduling opened the
       // personal one, found nothing, and concluded the calendar was broken.
@@ -77,24 +109,24 @@ const navItems: {
       // link was — so a junior could always open the team calendar by typing
       // the URL and saw the whole schedule when they did. Hiding the way in
       // while leaving the door open is not a permission, it is a secret.
-      { href: "/calendar",     label: "Team Calendar", icon: Calendar,     need: null                },
-      { href: "/files",        label: "Files",        icon: HardDrive,     need: null                },
-      { href: "/reports",      label: "Reports",      icon: BarChart3,     need: "reports.delivery"  },
+      { href: "/calendar",     label: "Team Calendar", icon: G.teamCalendar,     need: null                },
+      { href: "/files",        label: "Files",        icon: G.files,     need: null                },
+      { href: "/reports",      label: "Reports",      icon: G.reports,     need: "reports.delivery"  },
       // Who changed what. A place you go when something needs explaining,
       // so it sits at the end rather than among the day's work.
-      { href: "/activity",     label: "Activity",     icon: History,       need: "activity.view"     },
+      { href: "/activity",     label: "Activity",     icon: G.activity,       need: "activity.view"     },
       // Everyone lands here to check in and ask for leave; the staff record,
       // the salary sheet and the advances are tabs inside, each behind its
       // own capability. `need: null` because checking in is for everybody.
-      { href: "/hr",           label: "People",       icon: UserCog,       need: null                },
+      { href: "/hr",           label: "People",       icon: G.people,       need: null                },
     ],
   },
   {
     group: "Finance",
     links: [
-      { href: "/expenses",  label: "Expenses",  icon: TrendingDown, need: "expenses.create"  },
-      { href: "/contracts", label: "Contracts", icon: Scroll,       need: "financials.view"  },
-      { href: "/invoices",  label: "Invoices",  icon: Receipt,      need: "invoices.manage"  },
+      { href: "/expenses",  label: "Expenses",  icon: G.expenses, need: "expenses.create"  },
+      { href: "/contracts", label: "Contracts", icon: G.contracts,       need: "financials.view"  },
+      { href: "/invoices",  label: "Invoices",  icon: G.invoices,      need: "invoices.manage"  },
     ],
   },
 ];
@@ -127,37 +159,14 @@ function NavItem({
         href={soon ? "#" : href}
         onClick={onClick}
         title={collapsed ? label : undefined}
+        aria-current={active ? "page" : undefined}
         data-tour={href === "/" ? "dashboard" : href.slice(1)}
-        className={`
-          relative flex items-center rounded-lg text-sm font-medium
-          transition-colors duration-150 group overflow-hidden
-          ${collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2.5"}
-          ${active
-            ? "bg-indigo-600 text-white shadow-sm shadow-indigo-900/40"
-            : "text-slate-400 hover:text-slate-100 hover:bg-white/[0.05]"
-          }
-          ${soon ? "cursor-default opacity-60" : ""}
-        `}
+        className={`rail-link group ${collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2.5"} ${soon ? "cursor-default opacity-60" : ""}`}
       >
-        {/* Accent on the trailing edge of the selected pill */}
-        <span
-          className={`
-            absolute right-0 inset-y-[22%] w-[3px] rounded-l-full
-            transition-colors duration-200
-            ${active ? "bg-indigo-300 opacity-100" : "opacity-0"}
-          `}
-        />
-
-        {/* Icon — indigo tint when active */}
         <span className="relative flex-shrink-0">
-          <Icon
-            className={`w-4 h-4 transition-colors duration-150
-              ${active ? "text-white" : "text-slate-500 group-hover:text-slate-300"}
-            `}
-          />
-          {/* Collapsed: badge becomes a dot on the icon */}
+          <Icon className="rail-icon w-[18px] h-[18px]" />
           {collapsed && badge != null && badge > 0 && (
-            <span className={`absolute -top-1 -right-1.5 min-w-[14px] h-[14px] flex items-center justify-center px-0.5 text-[9px] font-bold leading-none text-white rounded-full ring-2 ${active ? "bg-white/25 ring-indigo-600" : "bg-indigo-500 ring-slate-900"}`}>
+            <span className="absolute -top-1.5 -right-2 rail-badge !min-w-[16px] !h-4 !px-1 !text-[9px]">
               {badge > 9 ? "9+" : badge}
             </span>
           )}
@@ -166,15 +175,11 @@ function NavItem({
         {!collapsed && (
           <>
             <span className="flex-1 tracking-tight">{label}</span>
-
             {badge != null && badge > 0 && (
-              <span className="min-w-[20px] h-5 flex items-center justify-center px-1.5 text-[11px] font-semibold leading-none text-white bg-indigo-500 rounded-full">
-                {badge > 99 ? "99+" : badge}
-              </span>
+              <span className="rail-badge">{badge > 99 ? "99+" : badge}</span>
             )}
-
             {soon && (
-              <span className="text-[10px] font-normal text-slate-600 bg-slate-800 px-1.5 py-0.5 rounded-md">
+              <span className="text-[10px] font-normal text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-md">
                 Soon
               </span>
             )}
@@ -243,25 +248,20 @@ function NavContent({
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
-      <UserCard appUser={appUser} collapsed={collapsed} />
-
-      {/*
-        The search box is gone from the nav, but search isn't: GlobalSearch
-        still mounts (hidden) so Cmd/Ctrl+K opens it. Dropping the component
-        entirely would have taken the shortcut with it, silently.
-      */}
+      {/* Search stays mounted (hidden) so Cmd/Ctrl+K works everywhere; the
+          button below is the visible way in. */}
       <GlobalSearch hideTrigger />
+      <div className={`flex-shrink-0 pb-3 ${collapsed ? "px-3" : "px-3"}`}>
+        <SearchButton collapsed={collapsed} />
+      </div>
 
-      {/* Navigation */}
-      <nav className={`flex-1 overflow-y-auto py-2 space-y-5 ${collapsed ? "px-3" : "px-2.5"}`}>
+      <nav className={`flex-1 overflow-y-auto pb-3 space-y-5 ${collapsed ? "px-3" : "px-3"}`}>
         {visibleNavItems.map((section) => (
           <div key={section.group}>
             {collapsed ? (
-              <div className="h-px bg-white/[0.06] mx-1 mb-1.5" />
+              <div className="h-px bg-gray-200 mx-2 mb-2" />
             ) : (
-              <p className="px-3 mb-1 text-[10px] font-semibold text-slate-600 uppercase tracking-widest select-none">
-                {section.group}
-              </p>
+              <p className="rail-section px-3 mb-1.5 select-none">{section.group}</p>
             )}
             <ul className="space-y-0.5">
               {section.links.map(({ href, label, icon, soon }: { href: string; label: string; icon: React.ElementType; soon?: boolean }) => (
@@ -282,58 +282,31 @@ function NavContent({
         ))}
       </nav>
 
-      {/* Footer */}
-      <div className={`py-3 border-t border-white/[0.06] space-y-0.5 ${collapsed ? "px-3" : "px-2.5"}`}>
+      <div className={`pt-2 pb-3 border-t border-gray-100 space-y-0.5 flex-shrink-0 ${collapsed ? "px-3" : "px-3"}`}>
         {collapsed ? (
           <>
             <div className="flex justify-center py-1.5" title="Toggle dark mode">
               <ThemeToggleIcon />
             </div>
-            <Link
-              href={settingsHref}
-              onClick={onClose}
-              title={settingsLabel}
-              data-tour="settings"
-              className="flex items-center justify-center py-2.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-white/[0.05] transition-colors duration-150"
-            >
-              <Settings className="w-4 h-4" />
+            <Link href={settingsHref} onClick={onClose} title={settingsLabel} data-tour="settings"
+              className="rail-link justify-center py-2.5">
+              <Glyph name="settings" className="rail-icon w-4 h-4" />
             </Link>
-            <button
-              onClick={signOut}
-              title="Log out"
-              className="w-full flex items-center justify-center py-2 rounded-lg text-slate-500 hover:text-red-400 hover:bg-white/[0.06] transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" />
+            <button onClick={signOut} title="Log out" className="rail-link justify-center w-full py-2.5 hover:!text-red-500">
+              <LogOut className="rail-icon w-4 h-4" />
             </button>
           </>
         ) : (
           <>
-            {/* Dark mode. The whole row is the target, not the 24px switch —
-                a thumb should not have to find a small control at the bottom
-                of a drawer. */}
             <DarkModeRow />
-
-            {/* Settings — org settings for admin/manager, own account otherwise */}
-            <Link
-              href={settingsHref}
-              onClick={onClose}
-              data-tour="settings"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-white/[0.05] transition-colors duration-150"
-            >
-              <Settings className="w-4 h-4 text-slate-500" />
+            <Link href={settingsHref} onClick={onClose} data-tour="settings" className="rail-link gap-3 px-3 py-2.5">
+              <Glyph name="settings" className="rail-icon w-4 h-4" />
               {settingsLabel}
             </Link>
-
-            {/* Sign out */}
-            <button
-              onClick={signOut}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-red-400 hover:bg-white/[0.05] transition-colors duration-150"
-            >
-              <LogOut className="w-4 h-4 text-slate-500" />
-              Log out
-            </button>
           </>
         )}
+        <UserCard appUser={appUser} collapsed={collapsed} />
+        {!collapsed && BRAND.id !== "vibrnd" && <div className="flex justify-center pt-1.5"><DevelopedBy /></div>}
       </div>
     </div>
   );
@@ -362,28 +335,41 @@ function UserCard({ appUser, collapsed }: {
 
   if (collapsed) {
     return (
-      <div className="flex justify-center px-3 pb-2 flex-shrink-0" title={appUser?.name ?? "Signed out"}>
-        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-sm ring-2 ring-white/10">
-          {initials}
-        </div>
+      <div className="flex justify-center pt-2" title={appUser?.name ?? "Signed out"}>
+        <Avatar initials={initials} />
       </div>
     );
   }
 
   return (
-    <div className="px-2.5 pb-3 flex-shrink-0">
-      <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06]">
-        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-sm ring-2 ring-white/10">
-          {initials}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-slate-100 truncate leading-tight">
-            {appUser?.name ?? "Signed out"}
-          </p>
-          <p className="text-[11px] text-slate-500 truncate leading-tight mt-0.5">
-            {role ?? appUser?.email ?? "Vibrnd Studio Flow"}
-          </p>
-        </div>
+    <div className="mt-2 flex items-center gap-3 px-2.5 py-2.5 rounded-2xl bg-gray-50 border border-gray-100">
+      <Avatar initials={initials} />
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-semibold text-gray-900 truncate leading-tight">
+          {appUser?.name ?? "Signed out"}
+        </p>
+        <p className="text-[11px] text-gray-500 truncate leading-tight mt-0.5">
+          {role ?? appUser?.email ?? BRAND.fullName}
+        </p>
+      </div>
+      <button
+        onClick={signOut}
+        title="Log out"
+        aria-label="Log out"
+        className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+      >
+        <LogOut className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+function Avatar({ initials }: { initials: string }) {
+  return (
+    <div className="relative w-9 h-9 flex-shrink-0">
+      <div className="absolute inset-0 rounded-full bg-gradient-to-br from-indigo-400 to-indigo-600 blur-[6px] opacity-50" />
+      <div className="relative w-9 h-9 rounded-full bg-gradient-to-br from-indigo-400 to-indigo-600 flex items-center justify-center text-white text-xs font-bold ring-2 ring-surface">
+        {initials}
       </div>
     </div>
   );
@@ -397,7 +383,7 @@ function CollapseToggle({ collapsed, onToggle }: { collapsed?: boolean; onToggle
       onClick={onToggle}
       title={label}
       aria-label={label}
-      className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors"
+      className="p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
     >
       {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
     </button>
@@ -421,12 +407,21 @@ function CollapsedMark() {
     );
   }
 
+  return <BrandTile size="lg" />;
+}
+
+/** The brand's mark on a lit tile. */
+function BrandTile({ size = "sm" }: { size?: "sm" | "lg" }) {
+  const box = size === "lg" ? "w-10 h-10 rounded-xl" : "w-8 h-8 rounded-[10px]";
+  const glyph = size === "lg" ? "w-6 h-6" : "w-5 h-5";
   return (
-    <div
-      className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-sm ring-1 ring-indigo-400/20"
-      title="Vibrnd Studio Flow"
-    >
-      <BrandLogo className="w-5 h-5 text-white" />
+    <div className={`relative ${box} flex items-center justify-center bg-gradient-to-br from-indigo-400 to-indigo-600 shadow-[0_6px_18px_-6px_rgb(var(--accent-rgb)/0.8)]`} title={BRAND.fullName}>
+      {BRAND.markInverts ? (
+        <BrandLogo className={`${glyph} text-white`} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={BRAND.logoOnDark} alt="" aria-hidden="true" draggable={false} className={`${glyph} object-contain select-none`} />
+      )}
     </div>
   );
 }
@@ -473,15 +468,29 @@ function Logo() {
     );
   }
 
-  return (
-    <div className="flex items-center gap-2.5 text-white">
-      <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-sm ring-1 ring-indigo-400/20">
-        <BrandLogo className="w-4.5 h-4.5 text-white" />
+  if (BRAND.id === "gloo") {
+    // The wordmark itself carries the brand; it swaps with the theme because
+    // the artwork is single-colour.
+    return (
+      <div className="flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={BRAND.logoOnLight} alt={BRAND.company} draggable={false} className="h-9 w-auto select-none dark:hidden" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={BRAND.logoOnDark} alt={BRAND.company} draggable={false} className="h-9 w-auto select-none hidden dark:block" />
+        <span className="pl-3 border-l border-gray-200 text-[10px] font-semibold leading-tight tracking-[0.18em] uppercase text-gray-500">
+          Studio<br />Flow
+        </span>
       </div>
-      <span className="font-semibold text-sm tracking-tight leading-tight">
-        Vibrnd
-        <span className="block text-[9px] font-medium tracking-[0.18em] uppercase text-slate-400">
-          Studio Flow
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2.5">
+      <BrandTile />
+      <span className="font-display font-semibold text-[15px] tracking-tight leading-tight text-gray-900">
+        {BRAND.company}
+        <span className="block text-[9px] font-semibold tracking-[0.2em] uppercase text-gray-500">
+          {BRAND.product}
         </span>
       </span>
     </div>
@@ -572,40 +581,31 @@ export function Sidebar() {
   const limited = isLimitedAccess(appUser);
   const bottomNav = limited
     ? [
-        { href: "/",            label: "Home",     icon: LayoutDashboard, badge: 0 },
-        { href: "/tasks",       label: "Tasks",    icon: CheckSquare,     badge: 0 },
-        { href: "/calendar",    label: "Calendar", icon: Calendar,        badge: 0 },
-        { href: "/hr",          label: "People",   icon: UserCog,         badge: 0 },
+        { href: "/",            label: "Home",     icon: G.dashboard, badge: 0 },
+        { href: "/tasks",       label: "Tasks",    icon: G.tasks,     badge: 0 },
+        { href: "/calendar",    label: "Calendar", icon: G.teamCalendar,        badge: 0 },
+        { href: "/hr",          label: "People",   icon: G.people,         badge: 0 },
       ]
     : [
-        { href: "/",         label: "Home",     icon: LayoutDashboard, badge: 0 },
-        { href: "/projects", label: "Projects", icon: FolderKanban,    badge: 0 },
-        { href: "/tasks",    label: "Tasks",    icon: CheckSquare,     badge: 0 },
-        { href: "/messages", label: "Chat",     icon: MessageSquare,   badge: unreadCount },
+        { href: "/",         label: "Home",     icon: G.dashboard, badge: 0 },
+        { href: "/projects", label: "Projects", icon: G.projects,    badge: 0 },
+        { href: "/tasks",    label: "Tasks",    icon: G.tasks,     badge: 0 },
+        { href: "/messages", label: "Chat",     icon: G.messages,   badge: unreadCount },
       ];
 
   return (
     <>
-      {/* ── Desktop sidebar (lg+) ─────────────────────────────── */}
+      {/* ── Desktop rail (lg+): a floating glass panel ───────────── */}
       <aside
         // Inline width so the rail animates reliably regardless of which
         // Tailwind width utilities get generated.
-        style={{ width: collapsed ? 72 : 256, transition: "width 200ms ease" }}
-        className="hidden lg:flex fixed inset-y-0 left-0 flex-col z-30 bg-slate-900 safe-top safe-bottom"
+        style={{ width: collapsed ? 72 : 256, transition: "width 220ms cubic-bezier(.2,.7,.2,1)" }}
+        className="rail hidden lg:flex fixed top-3 bottom-3 left-3 flex-col z-30 rounded-[22px] overflow-hidden safe-top safe-bottom"
       >
-        {/* Subtle top border accent */}
-        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-indigo-500/40 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute -top-24 -left-16 w-56 h-56 rounded-full bg-indigo-500/20 blur-3xl" />
 
-        {/*
-          Brand, bell and the collapse toggle share one row.
-
-          The toggle used to be a small circle hanging off the outside edge of
-          the rail, overlapping page content and looking like a dropped
-          artefact. It's a normal icon button in the header now, sitting with
-          the other two controls.
-        */}
-        <div className={`h-16 flex items-center border-b border-white/[0.06] flex-shrink-0 ${
-          collapsed ? "flex-col justify-center gap-0 px-2" : "justify-between px-4"
+        <div className={`relative h-[68px] flex items-center flex-shrink-0 ${
+          collapsed ? "justify-center px-2" : "justify-between pl-4 pr-2.5"
         }`}>
           {collapsed ? (
             <CollapsedMark />
@@ -622,17 +622,19 @@ export function Sidebar() {
 
         {/* Collapsed: the two controls stack under the mark so both stay reachable */}
         {collapsed && (
-          <div className="flex flex-col items-center gap-1 pt-2 pb-1 flex-shrink-0">
+          <div className="relative flex flex-col items-center gap-1 pb-2 flex-shrink-0">
             <NotificationBell />
             <CollapseToggle collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
           </div>
         )}
 
-        <NavContent pathname={pathname} appUser={appUser} unreadCount={unreadCount} collapsed={collapsed} />
+        <div className="relative flex flex-col flex-1 min-h-0">
+          <NavContent pathname={pathname} appUser={appUser} unreadCount={unreadCount} collapsed={collapsed} />
+        </div>
       </aside>
 
       {/* ── Mobile / tablet top bar ───────────────────────────── */}
-      <div className="nav-chrome lg:hidden fixed top-0 inset-x-0 appbar bg-slate-900 flex items-center justify-between px-4 z-40 border-b border-white/[0.06]">
+      <div className="nav-chrome lg:hidden fixed top-0 inset-x-0 appbar flex items-center justify-between px-4 z-40 border-b">
         <Logo />
         <div className="flex items-center gap-1">
           <NotificationBell align="right" />
@@ -645,7 +647,7 @@ export function Sidebar() {
       {/* ── Mobile backdrop ───────────────────────────────────── */}
       <div
         className={`
-          lg:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm
+          lg:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm
           transition-opacity duration-300
           ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}
         `}
@@ -656,19 +658,19 @@ export function Sidebar() {
       {/* ── Mobile drawer ─────────────────────────────────────── */}
       <aside
         className={`
-          nav-chrome lg:hidden fixed inset-y-0 left-0 w-72 bg-slate-900 flex flex-col z-50 safe-top safe-bottom
+          rail lg:hidden fixed inset-y-0 left-0 w-72 flex flex-col z-50 safe-top safe-bottom !rounded-none !border-y-0 !border-l-0
           transform transition-transform duration-300 ease-in-out
           ${open ? "translate-x-0" : "-translate-x-full"}
         `}
         aria-label="Mobile navigation"
       >
         {/* Drawer header */}
-        <div className="h-14 flex items-center justify-between px-5 border-b border-white/[0.06] flex-shrink-0">
+        <div className="h-16 flex items-center justify-between px-4 flex-shrink-0">
           <Logo />
           <button
             ref={closeBtnRef}
             onClick={() => setOpen(false)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="p-1.5 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
@@ -693,7 +695,7 @@ export function Sidebar() {
         className="lg:hidden fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(0.5rem+var(--safe-bottom))] pointer-events-none"
         aria-label="Primary"
       >
-        <div className="bottomnav-bar pointer-events-auto flex items-center justify-between gap-1 w-full max-w-md px-2 py-2 rounded-full bg-slate-900/95 backdrop-blur border border-white/10 shadow-lg shadow-black/40">
+        <div className="bottomnav-bar pointer-events-auto flex items-center justify-between gap-1 w-full max-w-md px-2 py-2 rounded-full border">
           {bottomNav.map(({ href, label, icon: Icon, badge }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
@@ -705,13 +707,13 @@ export function Sidebar() {
                 className={`relative flex items-center justify-center gap-1.5 h-10 rounded-full transition-all duration-200 ${
                   active
                     ? "px-3.5 bottomnav-active shadow-sm"
-                    : "w-10 text-slate-400 hover:text-slate-200"
+                    : "w-10 bottomnav-idle"
                 }`}
               >
                 <span className="relative flex items-center justify-center flex-shrink-0">
                   <Icon className="w-5 h-5" />
                   {badge > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 text-[9px] font-bold leading-none text-white bg-red-500 rounded-full flex items-center justify-center ring-2 ring-slate-900">
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 text-[9px] font-bold leading-none text-white bg-red-500 rounded-full flex items-center justify-center ring-2 ring-surface">
                       {badge > 9 ? "9+" : badge}
                     </span>
                   )}
@@ -725,7 +727,7 @@ export function Sidebar() {
             onClick={() => setOpen(true)}
             aria-label="More"
             title="More"
-            className="flex items-center justify-center w-10 h-10 rounded-full text-slate-400 hover:text-slate-200 transition-colors"
+            className="flex items-center justify-center w-10 h-10 rounded-full bottomnav-idle transition-colors"
           >
             <Menu className="w-5 h-5" />
           </button>

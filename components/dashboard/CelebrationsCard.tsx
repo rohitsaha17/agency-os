@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useEffect, useState } from "react";
 import { Cake, Award } from "lucide-react";
 import { countdown, noticeForSelf, type Celebration } from "@/lib/celebrations";
@@ -43,7 +44,7 @@ export function CelebrationsCard() {
 
   return (
     <Panel
-      icon={<Cake className="w-4.5 h-4.5" />}
+      icon={<Glyph name="sparkle" className="w-[18px] h-[18px]" />}
       title="Celebrations"
       subtitle="This week"
       href="/hr?tab=celebrations"

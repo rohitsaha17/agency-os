@@ -130,7 +130,7 @@ function ActivityLog() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <div className="hero-wash bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4">
+      <div className="page-strip px-4 sm:px-6 lg:px-8 py-4">
         <h1 className="text-xl font-semibold text-gray-900">Activity</h1>
         <p className="text-sm text-gray-500 mt-0.5">
           Every change recorded in this workspace, newest first.
@@ -138,7 +138,7 @@ function ActivityLog() {
       </div>
 
       {/* Filters. They combine, because the question is usually more than one. */}
-      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3">
+      <div className="page-strip px-4 sm:px-6 lg:px-8 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />

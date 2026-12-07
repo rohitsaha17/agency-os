@@ -311,7 +311,7 @@ function CompanyTab({
           </div>
           <div className="flex-1 space-y-3">
             <Field label="Organization / Agency Name">
-              <Input value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} placeholder="Vibrnd Creative Studio" />
+              <Input value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Northwind Creative" />
             </Field>
             <Field label="Logo URL" hint="Or paste a direct URL to your logo">
               <Input value={form.logoUrl ?? ""} onChange={(e) => set("logoUrl", e.target.value)} placeholder="https://…" />
@@ -915,7 +915,7 @@ function LetterheadTab({
             <div className="space-y-4">
               <Field label="Agency Name / Header Line">
                 <div className="flex items-center gap-3">
-                  <Input value={form.letterheadHeader ?? ""} onChange={e => set("letterheadHeader", e.target.value)} placeholder={form.name ?? "Vibrnd Creative Studio"} />
+                  <Input value={form.letterheadHeader ?? ""} onChange={e => set("letterheadHeader", e.target.value)} placeholder={form.name ?? "Northwind Creative"} />
                   <Toggle checked={cfg.showAgencyName} onChange={v => setCfgK("showAgencyName", v)} label="Show" />
                 </div>
               </Field>

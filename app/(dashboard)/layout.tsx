@@ -14,6 +14,7 @@ import { CheckInGate } from "@/components/hr/CheckInGate";
 import { attendanceDay, dayString } from "@/lib/hr";
 import { can } from "@/lib/permissions";
 import { resolveTheme, type WorkspaceTheme } from "@/lib/theme";
+import { BRAND } from "@/lib/brand";
 import { WorkspaceThemeClass } from "@/components/layout/WorkspaceTheme";
 import { verifySession, SESSION_COOKIE } from "@/lib/session";
 
@@ -57,7 +58,7 @@ export default async function DashboardLayout({
     failure mode is the app everybody already knows rather than a half-styled
     one.
   */
-  let theme: WorkspaceTheme = "default";
+  let theme: WorkspaceTheme = BRAND.defaultTheme;
   try {
     // Widened from the four gate fields to the whole shape the client needs.
     // It is the same round trip either way, and it saves the browser asking
@@ -177,12 +178,12 @@ export default async function DashboardLayout({
         <LimitedAccessGuard />
         {needsCheckIn && <CheckInGate name={seed?.name ?? ""} />}
         <DateInputAutoOpen />
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen app-canvas">
           <Sidebar />
           {/* min-w-0 lets flex children shrink instead of forcing the page
               wider than the phone; overflow-x-clip is the backstop that kills
               any horizontal PAGE scroll without breaking position:sticky. */}
-          <main className="lg:ml-64 min-h-screen flex flex-col min-w-0 overflow-x-clip appbar-offset bottomnav-offset lg:pt-0 safe-x">
+          <main className="lg:ml-[280px] min-h-screen flex flex-col min-w-0 overflow-x-clip appbar-offset bottomnav-offset lg:pt-0 safe-x">
             {children}
           </main>
           <AppTour />

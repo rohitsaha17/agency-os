@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, Plus, Trash2, Pencil, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -107,7 +108,7 @@ export function HolidaysCard() {
   return (
     <>
       <Panel
-        icon={<CalendarDays className="w-4.5 h-4.5" />}
+        icon={<Glyph name="team-calendar" className="w-[18px] h-[18px]" />}
         title="Holidays"
       >
         {/* The Manage affordance is a button, not a link — it opens a dialog. */}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ListChecks } from "lucide-react";
@@ -64,7 +65,7 @@ export function MyTasksCard() {
 
   return (
     <Panel
-      icon={<ListChecks className="w-4.5 h-4.5" />}
+      icon={<Glyph name="tasks" className="w-[18px] h-[18px]" />}
       title="My Tasks"
       subtitle={
         pending > 0

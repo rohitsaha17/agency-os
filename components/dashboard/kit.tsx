@@ -37,41 +37,30 @@ export function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={`relative overflow-hidden rounded-2xl border ${
-        accent
-          ? "border-indigo-300 dark:border-indigo-500/40"
-          : "border-gray-200 dark:border-white/[0.07]"
-      } bg-white dark:bg-slate-900`}
-    >
+    <section className={`dash-panel overflow-hidden ${accent ? "glow-edge" : ""}`}>
       {/* The wash. aria-hidden and pointer-events-none: it is lighting, not content. */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${
-          accent
-            ? "from-indigo-500/[0.16] via-indigo-500/[0.04] to-transparent"
-            : "from-indigo-500/[0.07] via-transparent to-transparent"
-        }`}
-      />
+      {accent && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/[0.14] via-indigo-500/[0.03] to-transparent"
+        />
+      )}
 
       <div className="relative">
-        <header className="flex items-center gap-3 px-4 sm:px-5 pt-4 pb-3">
-          <span
-            aria-hidden="true"
-            className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"
-          >
+        <header className="dash-panel-head">
+          <span aria-hidden="true" className="kpi-icon !w-9 !h-9 !rounded-xl flex-shrink-0">
             {icon}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold text-gray-900 truncate">{title}</h2>
+            <h2 className="text-[15px] font-semibold text-gray-900 truncate">{title}</h2>
             {subtitle && (
-              <p className="text-[11px] text-gray-400 mt-0.5 truncate">{subtitle}</p>
+              <p className="text-xs text-gray-400 mt-0.5 truncate">{subtitle}</p>
             )}
           </div>
           {href && (
             <Link
               href={href}
-              className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline flex-shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex-shrink-0"
             >
               {hrefLabel}
               <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -80,7 +69,7 @@ export function Panel({
         </header>
         {children}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -146,7 +135,7 @@ export function Initials({ name, size = 30 }: { name: string; size?: number }) {
 /** One line in a panel's list. */
 export function Row({ children }: { children: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-3 px-4 sm:px-5 py-2.5 border-t border-gray-100 dark:border-white/[0.05]">
+    <li className="flex items-center gap-3 px-5 sm:px-6 py-2.5 border-t border-gray-100 transition-colors hover:bg-gray-50">
       {children}
     </li>
   );
@@ -154,7 +143,7 @@ export function Row({ children }: { children: React.ReactNode }) {
 
 /** Nothing to show, said in one quiet line rather than an empty box. */
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="px-4 sm:px-5 pb-4 text-xs text-gray-500">{children}</p>;
+  return <p className="px-5 sm:px-6 pb-5 text-xs text-gray-500">{children}</p>;
 }
 
 /** A small squared-off label — a weekday, a count. */

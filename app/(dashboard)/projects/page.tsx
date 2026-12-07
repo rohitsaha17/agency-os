@@ -1,8 +1,9 @@
 "use client";
 
+import { glyph } from "@/components/ui/Glyph";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { Search, Plus, FolderKanban, CheckSquare, RefreshCw } from "lucide-react";
+import { Search, Plus, FolderKanban, RefreshCw } from "lucide-react";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { Button } from "@/components/ui/Button";
 import type { Project, ProjectStatus, ProjectType, ClientSummary } from "@/types";
@@ -88,7 +89,7 @@ export default function ProjectsPage() {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Header */}
-      <div className="hero-wash bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold text-gray-900">Projects</h1>
@@ -108,16 +109,16 @@ export default function ProjectsPage() {
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
-            { label: "Total Projects", value: counts.total, icon: FolderKanban, color: "text-indigo-600 bg-indigo-50" },
-            { label: "Active", value: counts.active, icon: CheckSquare, color: "text-green-600 bg-green-50" },
+            { label: "Total Projects", value: counts.total, icon: glyph("projects"), color: "text-indigo-600 bg-indigo-50" },
+            { label: "Active", value: counts.active, icon: glyph("tasks"), color: "text-green-600 bg-green-50" },
             { label: "Retainers", value: counts.retainers, icon: RefreshCw, color: "text-purple-600 bg-purple-50" },
           ].map(({ label, value, icon: Icon, color }) => (
-            <div key={label} className="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-4">
-              <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${color}`}>
+            <div key={label} data-tone={color} className="kpi flex items-center gap-4">
+              <div className="kpi-icon relative">
                 <Icon className="w-5 h-5" />
               </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900">{value}</p>
+              <div className="relative">
+                <p className="font-display text-2xl font-semibold text-gray-900 tabular-nums">{value}</p>
                 <p className="text-xs text-gray-500">{label}</p>
               </div>
             </div>

@@ -1,0 +1,1246 @@
+/* ═════════════════════════════════════════════════════════════
+   GLOW — the design system
+   ═════════════════════════════════════════════════════════════
+
+   Components write Tailwind's literal utilities (bg-white,
+   text-gray-900, bg-indigo-600). Rather than touch every file,
+   this sheet re-points those utilities at tokens, from unlayered
+   CSS that outranks Tailwind's @layer utilities.
+
+   Three token sets, one rule set:
+     :root          light
+     .dark          dark
+     .theme-glo     Gloo brand: swaps the accent family only
+
+   Every rule below reads tokens, so light/dark/brand can never
+   drift apart and a colour is changed in one place.
+   ───────────────────────────────────────────────────────────── */
+
+/* ── Light ──────────────────────────────────────────────────── */
+:root {
+  --accent: #6366f1;
+  --accent-rgb: 99 102 241;
+  --accent-hi-rgb: 129 140 248;   /* lighter end of fills and glows */
+  --accent-2-rgb: 168 85 247;     /* second aurora hue */
+  --accent-3-rgb: 34 211 238;     /* third aurora hue */
+  --accent-text: #4f46e5;
+  --accent-text-hover: #4338ca;
+  --on-accent: #ffffff;
+
+  --ui-bg: #f3f4fa;
+  --ui-surface: rgba(255, 255, 255, 0.74);
+  --ui-surface-raised: rgba(255, 255, 255, 0.9);
+  --ui-surface-solid: #ffffff;
+  --ui-tint-1: rgba(20, 24, 54, 0.028);   /* gray-50 inside a card */
+  --ui-tint-2: rgba(20, 24, 54, 0.05);    /* gray-100 */
+  --ui-tint-3: rgba(20, 24, 54, 0.085);   /* gray-200, skeletons */
+  --ui-tint-4: rgba(20, 24, 54, 0.14);    /* gray-300 */
+  --ui-highlight: rgba(255, 255, 255, 0.9);
+
+  --ui-text: #0b0d18;
+  --ui-text-2: #1b1e2e;
+  --ui-text-3: #343a50;
+  --ui-text-4: #4e5570;
+  --ui-text-muted: #666d88;
+  --ui-text-faint: #8a90a8;
+  --ui-text-fainter: #b3b8ca;
+
+  --ui-line: rgba(20, 24, 54, 0.09);
+  --ui-line-soft: rgba(20, 24, 54, 0.06);
+  --ui-line-softer: rgba(20, 24, 54, 0.04);
+  --ui-line-strong: rgba(20, 24, 54, 0.15);
+  --ui-line-stronger: rgba(20, 24, 54, 0.24);
+
+  --ui-field: rgba(255, 255, 255, 0.86);
+  --ui-field-line: rgba(20, 24, 54, 0.13);
+
+  --ui-shadow-sm: 0 1px 2px rgba(16, 20, 48, 0.05);
+  --ui-shadow: 0 1px 2px rgba(16, 20, 48, 0.04), 0 4px 14px -6px rgba(16, 20, 48, 0.08);
+  --ui-shadow-md: 0 2px 4px rgba(16, 20, 48, 0.04), 0 10px 28px -10px rgba(16, 20, 48, 0.14);
+  --ui-shadow-lg: 0 4px 8px rgba(16, 20, 48, 0.04), 0 18px 40px -14px rgba(16, 20, 48, 0.18);
+  --ui-shadow-xl: 0 8px 16px rgba(16, 20, 48, 0.05), 0 28px 60px -18px rgba(16, 20, 48, 0.24);
+  --ui-shadow-2xl: 0 12px 24px rgba(16, 20, 48, 0.06), 0 40px 80px -24px rgba(16, 20, 48, 0.3);
+
+  --accent-tint: rgb(var(--accent-rgb) / 0.08);
+  --accent-tint-2: rgb(var(--accent-rgb) / 0.14);
+  --accent-tint-3: rgb(var(--accent-rgb) / 0.2);
+  --accent-line: rgb(var(--accent-rgb) / 0.28);
+  --accent-line-strong: rgb(var(--accent-rgb) / 0.5);
+  --ui-glow: 0 0 0 1px rgb(var(--accent-rgb) / 0.22), 0 14px 36px -14px rgb(var(--accent-rgb) / 0.45);
+  --ui-glow-strong: 0 0 0 1px rgb(var(--accent-rgb) / 0.35), 0 10px 40px -8px rgb(var(--accent-rgb) / 0.55);
+
+  --aurora-a: 0.16;
+  --aurora-b: 0.12;
+  --aurora-c: 0.08;
+  --ui-grid: rgba(20, 24, 54, 0.045);
+  --ui-noise-opacity: 0.06;
+
+  /* Status hues carry meaning — paid, overdue, pending — so they never
+     follow the brand. */
+  --ok: #047857;      --ok-bg: rgba(5, 150, 105, 0.1);     --ok-line: rgba(5, 150, 105, 0.28);
+  --danger: #c0262d;  --danger-bg: rgba(225, 29, 72, 0.08); --danger-line: rgba(225, 29, 72, 0.26);
+  --warn: #a15c07;    --warn-bg: rgba(217, 119, 6, 0.1);   --warn-line: rgba(217, 119, 6, 0.28);
+  --info: #0369a1;    --info-bg: rgba(2, 132, 199, 0.09);  --info-line: rgba(2, 132, 199, 0.26);
+  --violet: #6d28d9;  --violet-bg: rgba(124, 58, 237, 0.09); --violet-line: rgba(124, 58, 237, 0.26);
+  --pink: #be185d;    --pink-bg: rgba(219, 39, 119, 0.09); --pink-line: rgba(219, 39, 119, 0.26);
+  --teal: #0f766e;    --teal-bg: rgba(13, 148, 136, 0.09); --teal-line: rgba(13, 148, 136, 0.26);
+  --orange: #c2410c;  --orange-bg: rgba(234, 88, 12, 0.09); --orange-line: rgba(234, 88, 12, 0.26);
+
+  /* Dark chrome (sidebar-style panels that stay dark in light mode). */
+  --ui-chrome: #0c0d16;
+  --ui-chrome-2: #161827;
+
+  --font-body: var(--font-sans, ui-sans-serif), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: var(--font-display, var(--font-sans)), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ── Dark ───────────────────────────────────────────────────── */
+.dark {
+  --accent-text: #a5a8ff;
+  --accent-text-hover: #c4c6ff;
+
+  --ui-bg: #06070d;
+  --ui-surface: rgba(20, 22, 36, 0.62);
+  --ui-surface-raised: rgba(22, 24, 40, 0.9);
+  --ui-surface-solid: #10121d;
+  --ui-tint-1: rgba(255, 255, 255, 0.025);
+  --ui-tint-2: rgba(255, 255, 255, 0.05);
+  --ui-tint-3: rgba(255, 255, 255, 0.08);
+  --ui-tint-4: rgba(255, 255, 255, 0.13);
+  --ui-highlight: rgba(255, 255, 255, 0.06);
+
+  --ui-text: #f5f6fc;
+  --ui-text-2: #e4e6f0;
+  --ui-text-3: #c7cadb;
+  --ui-text-4: #a0a5bd;
+  --ui-text-muted: #80869f;
+  --ui-text-faint: #60657d;
+  --ui-text-fainter: #474b5e;
+
+  --ui-line: rgba(255, 255, 255, 0.08);
+  --ui-line-soft: rgba(255, 255, 255, 0.055);
+  --ui-line-softer: rgba(255, 255, 255, 0.035);
+  --ui-line-strong: rgba(255, 255, 255, 0.13);
+  --ui-line-stronger: rgba(255, 255, 255, 0.2);
+
+  --ui-field: rgba(255, 255, 255, 0.04);
+  --ui-field-line: rgba(255, 255, 255, 0.11);
+
+  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px -8px rgba(0, 0, 0, 0.6);
+  --ui-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.4), 0 12px 30px -10px rgba(0, 0, 0, 0.7);
+  --ui-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.45), 0 20px 44px -14px rgba(0, 0, 0, 0.75);
+  --ui-shadow-xl: 0 8px 16px rgba(0, 0, 0, 0.5), 0 30px 64px -18px rgba(0, 0, 0, 0.8);
+  --ui-shadow-2xl: 0 12px 24px rgba(0, 0, 0, 0.55), 0 44px 90px -24px rgba(0, 0, 0, 0.85);
+
+  --accent-tint: rgb(var(--accent-rgb) / 0.12);
+  --accent-tint-2: rgb(var(--accent-rgb) / 0.2);
+  --accent-tint-3: rgb(var(--accent-rgb) / 0.28);
+  --accent-line: rgb(var(--accent-rgb) / 0.34);
+  --accent-line-strong: rgb(var(--accent-rgb) / 0.6);
+  --ui-glow: 0 0 0 1px rgb(var(--accent-rgb) / 0.3), 0 16px 44px -12px rgb(var(--accent-rgb) / 0.5);
+
+  --aurora-a: 0.24;
+  --aurora-b: 0.16;
+  --aurora-c: 0.1;
+  --ui-grid: rgba(255, 255, 255, 0.035);
+  --ui-noise-opacity: 0.08;
+
+  --ok: #34d399;      --ok-bg: rgba(16, 185, 129, 0.13);   --ok-line: rgba(16, 185, 129, 0.34);
+  --danger: #fb7185;  --danger-bg: rgba(244, 63, 94, 0.13); --danger-line: rgba(244, 63, 94, 0.34);
+  --warn: #fbbf24;    --warn-bg: rgba(245, 158, 11, 0.13); --warn-line: rgba(245, 158, 11, 0.34);
+  --info: #38bdf8;    --info-bg: rgba(56, 189, 248, 0.12); --info-line: rgba(56, 189, 248, 0.34);
+  --violet: #c4a5ff;  --violet-bg: rgba(139, 92, 246, 0.15); --violet-line: rgba(139, 92, 246, 0.36);
+  --pink: #f472b6;    --pink-bg: rgba(236, 72, 153, 0.13); --pink-line: rgba(236, 72, 153, 0.34);
+  --teal: #2dd4bf;    --teal-bg: rgba(45, 212, 191, 0.12); --teal-line: rgba(45, 212, 191, 0.34);
+  --orange: #fb923c;  --orange-bg: rgba(249, 115, 22, 0.13); --orange-line: rgba(249, 115, 22, 0.34);
+
+  --ui-chrome: #0a0b13;
+  --ui-chrome-2: #141624;
+}
+
+/* ── Gloo brand ─────────────────────────────────────────────────
+   #FF4D1D is sampled from the sparkle in the Gloo logo. Amber and
+   crimson are its neighbours for the aurora, so the glow reads as
+   ember rather than a single flat orange. Neutrals warm slightly so
+   grey never fights the orange.
+
+   The indigo ramp is redefined so every indigo utility — hover:,
+   dark:, /opacity, gradient stops — becomes the brand at once.
+   Violet, purple and fuchsia follow: they are decorative here.
+   Status hues are untouched. */
+.theme-glo {
+  --accent: #ff4d1d;
+  --accent-rgb: 255 77 29;
+  --accent-hi-rgb: 255 122 77;
+  --accent-2-rgb: 255 166 41;
+  --accent-3-rgb: 255 42 92;
+  --accent-text: #d33a0c;
+  --accent-text-hover: #b02f08;
+
+  --ui-bg: #f7f5f3;
+  --ui-tint-1: rgba(48, 24, 12, 0.028);
+  --ui-tint-2: rgba(48, 24, 12, 0.05);
+  --ui-tint-3: rgba(48, 24, 12, 0.085);
+  --ui-tint-4: rgba(48, 24, 12, 0.14);
+  --ui-text: #0f0b09;
+  --ui-text-2: #1f1916;
+  --ui-text-3: #3b332e;
+  --ui-text-4: #564c45;
+  --ui-text-muted: #71665e;
+  --ui-text-faint: #958980;
+  --ui-text-fainter: #bbb1a9;
+  --ui-line: rgba(48, 24, 12, 0.1);
+  --ui-line-soft: rgba(48, 24, 12, 0.065);
+  --ui-line-softer: rgba(48, 24, 12, 0.04);
+  --ui-line-strong: rgba(48, 24, 12, 0.16);
+  --ui-line-stronger: rgba(48, 24, 12, 0.25);
+  --ui-field-line: rgba(48, 24, 12, 0.14);
+  --ui-grid: rgba(48, 24, 12, 0.045);
+  --ui-chrome: #0d0a09;
+  --ui-chrome-2: #191412;
+
+  --violet: var(--accent-text); --violet-bg: var(--accent-tint); --violet-line: var(--accent-line);
+  --orange: var(--accent-text); --orange-bg: var(--accent-tint); --orange-line: var(--accent-line);
+
+  --color-indigo-50:  #fff5f1;  --color-violet-50:  #fff5f1;  --color-purple-50:  #fff5f1;  --color-fuchsia-50:  #fff5f1;
+  --color-indigo-100: #ffe6dd;  --color-violet-100: #ffe6dd;  --color-purple-100: #ffe6dd;  --color-fuchsia-100: #ffe6dd;
+  --color-indigo-200: #ffcab6;  --color-violet-200: #ffcab6;  --color-purple-200: #ffcab6;  --color-fuchsia-200: #ffcab6;
+  --color-indigo-300: #ffa586;  --color-violet-300: #ffa586;  --color-purple-300: #ffa586;  --color-fuchsia-300: #ffa586;
+  --color-indigo-400: #ff7d55;  --color-violet-400: #ff7d55;  --color-purple-400: #ff7d55;  --color-fuchsia-400: #ff7d55;
+  --color-indigo-500: #ff6234;  --color-violet-500: #ff6234;  --color-purple-500: #ff6234;  --color-fuchsia-500: #ff6234;
+  --color-indigo-600: #ff4d1d;  --color-violet-600: #ff4d1d;  --color-purple-600: #ff4d1d;  --color-fuchsia-600: #ff4d1d;
+  --color-indigo-700: #db3a0c;  --color-violet-700: #db3a0c;  --color-purple-700: #db3a0c;  --color-fuchsia-700: #db3a0c;
+  --color-indigo-800: #ae2f0b;  --color-violet-800: #ae2f0b;  --color-purple-800: #ae2f0b;  --color-fuchsia-800: #ae2f0b;
+  --color-indigo-900: #7c220a;  --color-violet-900: #7c220a;  --color-purple-900: #7c220a;  --color-fuchsia-900: #7c220a;
+  --color-indigo-950: #451105;  --color-violet-950: #451105;  --color-purple-950: #451105;  --color-fuchsia-950: #451105;
+}
+.theme-glo.dark {
+  --accent-text: #ff7a4d;
+  --accent-text-hover: #ff9a75;
+  --ui-bg: #080605;
+  --ui-surface: rgba(30, 22, 19, 0.6);
+  --ui-surface-raised: rgba(30, 23, 20, 0.92);
+  --ui-surface-solid: #15100e;
+  --ui-tint-1: rgba(255, 240, 230, 0.025);
+  --ui-tint-2: rgba(255, 240, 230, 0.05);
+  --ui-tint-3: rgba(255, 240, 230, 0.08);
+  --ui-tint-4: rgba(255, 240, 230, 0.13);
+  --ui-text: #fbf7f4;
+  --ui-text-2: #ede6e1;
+  --ui-text-3: #d2c8c1;
+  --ui-text-4: #ada198;
+  --ui-text-muted: #8c8078;
+  --ui-text-faint: #6b6059;
+  --ui-text-fainter: #4e4540;
+  --ui-line: rgba(255, 235, 225, 0.08);
+  --ui-line-soft: rgba(255, 235, 225, 0.055);
+  --ui-line-softer: rgba(255, 235, 225, 0.035);
+  --ui-line-strong: rgba(255, 235, 225, 0.13);
+  --ui-line-stronger: rgba(255, 235, 225, 0.2);
+  --ui-field: rgba(255, 240, 230, 0.04);
+  --ui-field-line: rgba(255, 235, 225, 0.11);
+  --ui-grid: rgba(255, 235, 225, 0.03);
+  --aurora-a: 0.22;
+  --aurora-b: 0.12;
+  --aurora-c: 0.08;
+  --ui-chrome: #0b0807;
+  --ui-chrome-2: #171210;
+}
+
+/* ═════════════════════════════════════════════════════════════
+   DOCUMENT
+   ═════════════════════════════════════════════════════════════ */
+html { background-color: var(--ui-bg); }
+body {
+  background-color: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: var(--font-body);
+  font-feature-settings: "ss01", "cv11";
+}
+h1, h2, h3, .font-display {
+  font-family: var(--font-head);
+  letter-spacing: -0.015em;
+}
+h1 { letter-spacing: -0.025em; }
+/* Big figures read as instruments, not body copy. */
+:is(.text-2xl, .text-3xl, .text-4xl, .text-5xl):is(.font-bold, .font-semibold, .font-extrabold) {
+  font-family: var(--font-head);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+/* Page titles: one step larger and set in the display face. */
+main h1.text-xl { font-size: 1.5rem; line-height: 2rem; font-weight: 650; }
+
+::selection { background-color: rgb(var(--accent-rgb) / 0.22); color: inherit; }
+::-webkit-scrollbar-thumb { background: var(--ui-tint-4); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ui-text-fainter); }
+:focus-visible { outline-color: var(--accent); }
+button:focus-visible:not(.raw), a:focus-visible { outline-color: var(--accent); }
+
+/* ── The canvas: aurora, grid, grain ──────────────────────────
+   Fixed behind everything, so cards float over light rather than
+   over a flat grey. Low-frequency on purpose: glass over a smooth
+   gradient needs no blur, which keeps long lists cheap to scroll. */
+.app-canvas {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--ui-bg);
+}
+.app-canvas::before,
+.app-canvas::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.app-canvas::before {
+  background-image:
+    radial-gradient(60rem 38rem at 8% -12%, rgb(var(--accent-rgb) / var(--aurora-a)), transparent 62%),
+    radial-gradient(52rem 34rem at 100% -6%, rgb(var(--accent-2-rgb) / var(--aurora-b)), transparent 60%),
+    radial-gradient(46rem 32rem at 62% 112%, rgb(var(--accent-3-rgb) / var(--aurora-c)), transparent 62%);
+}
+/* The grid, faded out toward the bottom so it reads as horizon, not paper. */
+.app-canvas::after {
+  background-image:
+    linear-gradient(var(--ui-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ui-grid) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 60% at 50% 0%, #000 20%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 60% at 50% 0%, #000 20%, transparent 100%);
+}
+/* Grain sits on the body so it is one layer, at a whisper. */
+.app-canvas > main::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--ui-noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ═════════════════════════════════════════════════════════════
+   SURFACES
+   ═════════════════════════════════════════════════════════════ */
+.bg-white       { background-color: var(--ui-surface); }
+.bg-gray-50, .bg-slate-50   { background-color: var(--ui-tint-1); }
+.bg-gray-100, .bg-slate-100 { background-color: var(--ui-tint-2); }
+.bg-gray-200    { background-color: var(--ui-tint-3); }
+.bg-gray-300    { background-color: var(--ui-tint-4); }
+
+.hover\:bg-white:hover    { background-color: var(--ui-surface-raised); }
+.hover\:bg-gray-50:hover, .hover\:bg-slate-50:hover   { background-color: var(--ui-tint-2); }
+.hover\:bg-gray-100:hover, .hover\:bg-slate-100:hover { background-color: var(--ui-tint-3); }
+.hover\:bg-gray-200:hover { background-color: var(--ui-tint-4); }
+.focus\:bg-white:focus    { background-color: var(--ui-surface-raised); }
+
+.bg-white\/50 { background-color: color-mix(in srgb, var(--ui-surface-solid) 50%, transparent); }
+.bg-white\/60 { background-color: color-mix(in srgb, var(--ui-surface-solid) 60%, transparent); }
+.bg-white\/70 { background-color: color-mix(in srgb, var(--ui-surface-solid) 70%, transparent); }
+.bg-white\/80 { background-color: color-mix(in srgb, var(--ui-surface-solid) 80%, transparent); }
+.bg-white\/90 { background-color: color-mix(in srgb, var(--ui-surface-solid) 90%, transparent); }
+.bg-gray-50\/50, .bg-gray-50\/80, .bg-gray-50\/70 { background-color: var(--ui-tint-1); }
+.bg-gray-100\/80 { background-color: var(--ui-tint-2); }
+.hover\:bg-gray-50\/80:hover, .hover\:bg-gray-50\/50:hover { background-color: var(--ui-tint-2); }
+.group:hover .group-hover\:bg-white\/90,
+.group:hover .group-hover\:bg-white\/80 { background-color: var(--ui-surface-raised); }
+
+/* Cards: a hairline, a lit top edge and a soft drop. */
+:where(div, section, article, aside, li, a, form, details, header, table).bg-white:is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl):is(.border, .shadow-sm, .shadow) {
+  box-shadow: inset 0 1px 0 var(--ui-highlight), var(--ui-shadow);
+}
+/* Anything that floats over content — menus, popovers, sticky bars,
+   modals — needs real frosting, or the text under it shows through. */
+:is(.absolute, .fixed, .sticky).bg-white,
+.bg-white:is(.shadow-lg, .shadow-xl, .shadow-2xl),
+[role="dialog"] .bg-white:is(.rounded-xl, .rounded-2xl) {
+  background-color: var(--ui-surface-raised);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+.fixed.inset-0:is(.bg-black\/40, .bg-black\/50, .bg-black\/60, .bg-black\/70, .bg-black\/30) {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.bg-black\/40 { background-color: rgba(4, 4, 10, 0.45); }
+.dark .bg-black\/40 { background-color: rgba(0, 0, 0, 0.6); }
+.dark .bg-black\/60 { background-color: rgba(0, 0, 0, 0.72); }
+
+/* Interactive cards light up in the accent on hover. */
+a:hover > .bg-white:is(.rounded-xl, .rounded-2xl),
+.bg-white.cursor-pointer:is(.rounded-xl, .rounded-2xl):hover,
+.hover\:shadow-sm:hover, .hover\:shadow:hover, .hover\:shadow-md:hover, .hover\:shadow-lg:hover {
+  box-shadow: inset 0 1px 0 var(--ui-highlight), var(--ui-glow);
+}
+.hover\:border-indigo-200:hover, .hover\:border-indigo-300:hover { border-color: var(--accent-line-strong); }
+
+/* ═════════════════════════════════════════════════════════════
+   TEXT
+   ═════════════════════════════════════════════════════════════ */
+.text-gray-950, .text-gray-900, .text-slate-900, .text-slate-100 { color: var(--ui-text); }
+.text-gray-800, .text-slate-800, .text-slate-200 { color: var(--ui-text-2); }
+.text-gray-700, .text-slate-700, .text-slate-300 { color: var(--ui-text-3); }
+.text-gray-600, .text-slate-600, .text-slate-400 { color: var(--ui-text-4); }
+.text-gray-500, .text-slate-500 { color: var(--ui-text-muted); }
+.text-gray-400 { color: var(--ui-text-faint); }
+.text-gray-300 { color: var(--ui-text-fainter); }
+.hover\:text-gray-900:hover, .hover\:text-slate-900:hover { color: var(--ui-text); }
+.hover\:text-gray-800:hover { color: var(--ui-text-2); }
+.hover\:text-gray-700:hover { color: var(--ui-text-3); }
+.hover\:text-gray-600:hover { color: var(--ui-text-4); }
+.hover\:text-slate-100:hover, .hover\:text-slate-200:hover { color: var(--ui-text); }
+.hover\:text-slate-300:hover { color: var(--ui-text-2); }
+.placeholder-gray-400::placeholder, .placeholder\:text-gray-400::placeholder { color: var(--ui-text-faint); }
+/* text-white is never remapped: it sits on fills that are dark in both modes. */
+
+/* ═════════════════════════════════════════════════════════════
+   LINES
+   ═════════════════════════════════════════════════════════════ */
+.border-gray-50,  .border-slate-50  { border-color: var(--ui-line-softer); }
+.border-gray-100, .border-slate-100 { border-color: var(--ui-line-soft); }
+.border-gray-200, .border-slate-200 { border-color: var(--ui-line); }
+.border-gray-300, .border-slate-300 { border-color: var(--ui-line-strong); }
+.border-gray-400 { border-color: var(--ui-line-stronger); }
+.hover\:border-gray-200:hover, .hover\:border-gray-300:hover { border-color: var(--ui-line-stronger); }
+.divide-gray-50  > * + * { border-color: var(--ui-line-softer); }
+.divide-gray-100 > * + * { border-color: var(--ui-line-soft); }
+.divide-gray-200 > * + * { border-color: var(--ui-line); }
+
+/* ═════════════════════════════════════════════════════════════
+   ACCENT
+   ═════════════════════════════════════════════════════════════ */
+.bg-indigo-50, .bg-indigo-50\/30, .bg-indigo-50\/50 { background-color: var(--accent-tint); }
+.bg-indigo-100 { background-color: var(--accent-tint-2); }
+.hover\:bg-indigo-50:hover, .hover\:bg-indigo-50\/30:hover { background-color: var(--accent-tint-2); }
+.hover\:bg-indigo-100:hover { background-color: var(--accent-tint-3); }
+
+.text-indigo-300, .text-indigo-400, .text-indigo-500, .text-indigo-600,
+.text-indigo-700, .text-indigo-800, .text-indigo-900 { color: var(--accent-text); }
+.hover\:text-indigo-600:hover, .hover\:text-indigo-700:hover,
+.hover\:text-indigo-800:hover, .hover\:text-indigo-900:hover { color: var(--accent-text-hover); }
+
+.border-indigo-100, .border-indigo-200, .border-indigo-300 { border-color: var(--accent-line); }
+.border-indigo-400, .border-indigo-500, .border-indigo-600 { border-color: var(--accent); }
+.ring-indigo-100, .ring-indigo-200, .ring-indigo-300 { --tw-ring-color: var(--accent-line); }
+.ring-indigo-400, .ring-indigo-500, .ring-indigo-600,
+.focus\:ring-indigo-500:focus, .focus-visible\:ring-indigo-500:focus-visible,
+.focus\:ring-indigo-400:focus { --tw-ring-color: rgb(var(--accent-rgb) / 0.55); }
+.focus\:border-indigo-500:focus, .focus\:border-indigo-400:focus { border-color: var(--accent); }
+
+/* Filled accent: a lit gradient instead of a flat swatch. Buttons and
+   links also cast the glow — a filled control is the brightest thing
+   on screen and should look like it. */
+.bg-indigo-500, .bg-indigo-600, .bg-indigo-700 {
+  background-color: var(--accent);
+  background-image: linear-gradient(135deg, rgb(var(--accent-hi-rgb)) 0%, rgb(var(--accent-rgb)) 55%, rgb(var(--accent-rgb)) 100%);
+}
+:is(button, a, [role="button"]):is(.bg-indigo-500, .bg-indigo-600, .bg-indigo-700) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 22px -8px rgb(var(--accent-rgb) / 0.65);
+}
+:is(button, a, [role="button"]):is(.bg-indigo-500, .bg-indigo-600, .bg-indigo-700):not(:disabled):hover,
+.hover\:bg-indigo-600:hover, .hover\:bg-indigo-700:hover, .hover\:bg-indigo-500:hover {
+  background-color: var(--accent);
+  background-image: linear-gradient(135deg, rgb(var(--accent-hi-rgb)) 0%, rgb(var(--accent-hi-rgb)) 30%, rgb(var(--accent-rgb)) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 10px 30px -8px rgb(var(--accent-rgb) / 0.8);
+}
+
+/* ═════════════════════════════════════════════════════════════
+   STATUS
+   ═════════════════════════════════════════════════════════════ */
+.bg-emerald-50, .bg-green-50, .bg-emerald-100, .bg-green-100, .bg-emerald-50\/50 { background-color: var(--ok-bg); }
+.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-green-600, .text-green-700, .text-green-800 { color: var(--ok); }
+.border-emerald-100, .border-emerald-200, .border-green-200 { border-color: var(--ok-line); }
+.ring-emerald-200, .ring-green-200 { --tw-ring-color: var(--ok-line); }
+.hover\:bg-emerald-100:hover, .hover\:bg-emerald-50:hover { background-color: var(--ok-bg); filter: brightness(1.08); }
+
+.bg-red-50, .bg-rose-50, .bg-red-100, .bg-rose-100, .bg-red-50\/50 { background-color: var(--danger-bg); }
+.text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-rose-600, .text-rose-700 { color: var(--danger); }
+.border-red-100, .border-red-200, .border-rose-200 { border-color: var(--danger-line); }
+.ring-red-200 { --tw-ring-color: var(--danger-line); }
+.hover\:bg-red-50:hover, .hover\:bg-red-100:hover { background-color: var(--danger-bg); }
+.hover\:text-red-600:hover, .hover\:text-red-700:hover { color: var(--danger); }
+
+.bg-amber-50, .bg-amber-50\/50, .bg-yellow-50, .bg-amber-100, .bg-yellow-100 { background-color: var(--warn-bg); }
+.text-amber-600, .text-amber-700, .text-amber-800, .text-yellow-700, .text-yellow-800 { color: var(--warn); }
+.border-amber-100, .border-amber-200, .border-yellow-200 { border-color: var(--warn-line); }
+.ring-amber-200, .ring-yellow-200 { --tw-ring-color: var(--warn-line); }
+.hover\:bg-amber-100:hover { background-color: var(--warn-bg); }
+
+.bg-sky-50, .bg-blue-50, .bg-blue-50\/30, .bg-sky-100, .bg-blue-100 { background-color: var(--info-bg); }
+.text-sky-600, .text-sky-700, .text-blue-600, .text-blue-700, .text-blue-800 { color: var(--info); }
+.border-blue-100, .border-blue-200, .border-sky-200 { border-color: var(--info-line); }
+.ring-blue-200, .ring-sky-200 { --tw-ring-color: var(--info-line); }
+.hover\:bg-blue-100:hover, .hover\:bg-sky-100:hover { background-color: var(--info-bg); }
+
+.bg-purple-50, .bg-violet-50, .bg-fuchsia-50, .bg-purple-100, .bg-violet-100 { background-color: var(--violet-bg); }
+.text-purple-600, .text-purple-700, .text-violet-600, .text-violet-700, .text-fuchsia-700 { color: var(--violet); }
+.border-purple-200, .border-violet-200 { border-color: var(--violet-line); }
+.ring-purple-200 { --tw-ring-color: var(--violet-line); }
+.hover\:bg-purple-100:hover { background-color: var(--violet-bg); }
+
+.bg-pink-50, .bg-pink-100 { background-color: var(--pink-bg); }
+.text-pink-600, .text-pink-700 { color: var(--pink); }
+.border-pink-200 { border-color: var(--pink-line); }
+.hover\:bg-pink-100:hover { background-color: var(--pink-bg); }
+
+.bg-teal-50, .bg-teal-100 { background-color: var(--teal-bg); }
+.text-teal-600, .text-teal-700 { color: var(--teal); }
+.border-teal-200 { border-color: var(--teal-line); }
+
+.bg-orange-50, .bg-orange-100 { background-color: var(--orange-bg); }
+.text-orange-600, .text-orange-700 { color: var(--orange); }
+.border-orange-200 { border-color: var(--orange-line); }
+.hover\:bg-orange-100:hover { background-color: var(--orange-bg); }
+
+/* ═════════════════════════════════════════════════════════════
+   DEPTH
+   ═════════════════════════════════════════════════════════════ */
+.shadow-sm  { box-shadow: var(--ui-shadow-sm); }
+.shadow     { box-shadow: var(--ui-shadow); }
+.shadow-md  { box-shadow: var(--ui-shadow-md); }
+.shadow-lg  { box-shadow: var(--ui-shadow-lg); }
+.shadow-xl  { box-shadow: var(--ui-shadow-xl); }
+.shadow-2xl { box-shadow: var(--ui-shadow-2xl); }
+
+/* ═════════════════════════════════════════════════════════════
+   FIELDS
+   In the base layer, so a field that names its own background
+   (bg-transparent in a search pill) keeps it.
+   ═════════════════════════════════════════════════════════════ */
+@layer base {
+  input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="file"])),
+  textarea,
+  select {
+    background-color: var(--ui-field);
+    border-color: var(--ui-field-line);
+    color: var(--ui-text);
+  }
+  input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):focus,
+  textarea:focus,
+  select:focus {
+    border-color: rgb(var(--accent-rgb) / 0.7);
+    box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.16), 0 0 18px -4px rgb(var(--accent-rgb) / 0.35);
+    outline: none;
+  }
+  input::placeholder, textarea::placeholder { color: var(--ui-text-faint); opacity: 1; }
+  input:disabled, textarea:disabled, select:disabled { opacity: 0.6; cursor: not-allowed; }
+  select option, datalist option, optgroup { background-color: var(--ui-surface-solid); color: var(--ui-text); }
+  input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent); }
+}
+.dark code { background-color: var(--ui-tint-2); color: var(--ui-text-2); border-color: var(--ui-line); }
+
+/* ═════════════════════════════════════════════════════════════
+   DARK CHROME
+   A few panels stay dark in light mode — slate-800/900/950. The
+   text and line tokens are redefined inside them, so the same
+   text-slate-400 reads light here and muted on a card, from one
+   set of rules.
+   ═════════════════════════════════════════════════════════════ */
+.bg-slate-800, .bg-slate-900, .bg-slate-950 {
+  --ui-surface: rgba(255, 255, 255, 0.04);
+  --ui-surface-raised: var(--ui-chrome-2);
+  --ui-surface-solid: var(--ui-chrome-2);
+  --ui-tint-1: rgba(255, 255, 255, 0.025);
+  --ui-tint-2: rgba(255, 255, 255, 0.05);
+  --ui-tint-3: rgba(255, 255, 255, 0.08);
+  --ui-tint-4: rgba(255, 255, 255, 0.13);
+  --ui-highlight: rgba(255, 255, 255, 0.05);
+  --ui-text: #f5f6fc;
+  --ui-text-2: #e4e6f0;
+  --ui-text-3: #c7cadb;
+  --ui-text-4: #a0a5bd;
+  --ui-text-muted: #80869f;
+  --ui-text-faint: #60657d;
+  --ui-text-fainter: #474b5e;
+  --ui-line: rgba(255, 255, 255, 0.08);
+  --ui-line-soft: rgba(255, 255, 255, 0.055);
+  --ui-line-softer: rgba(255, 255, 255, 0.035);
+  --ui-line-strong: rgba(255, 255, 255, 0.13);
+  --ui-line-stronger: rgba(255, 255, 255, 0.2);
+  --ui-field: rgba(255, 255, 255, 0.05);
+  --ui-field-line: rgba(255, 255, 255, 0.11);
+  --accent-text: color-mix(in srgb, var(--accent) 70%, white);
+  color: var(--ui-text);
+}
+.bg-slate-900, .bg-slate-950 { background-color: var(--ui-chrome); }
+.bg-slate-800 { background-color: var(--ui-chrome-2); }
+.ring-surface { --tw-ring-color: var(--ui-surface-solid); }
+
+/* ═════════════════════════════════════════════════════════════
+   SHARED PIECES
+   ═════════════════════════════════════════════════════════════ */
+
+/* A glass panel for hand-built surfaces (dashboard, login). */
+.glass {
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  box-shadow: inset 0 1px 0 var(--ui-highlight), var(--ui-shadow);
+}
+.glass-strong {
+  background-color: var(--ui-surface-raised);
+  border: 1px solid var(--ui-line);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: inset 0 1px 0 var(--ui-highlight), var(--ui-shadow-lg);
+}
+/* An accent edge — gradient hairline drawn with a mask, so it sits on
+   any background without a second element. */
+.glow-edge { position: relative; }
+.glow-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgb(var(--accent-hi-rgb) / 0.7), rgb(var(--accent-rgb) / 0.08) 40%, rgb(var(--accent-2-rgb) / 0.35));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.text-accent { color: var(--accent-text); }
+.bg-accent-tint { background-color: var(--accent-tint); }
+.accent-dot { background-color: var(--accent); box-shadow: 0 0 10px 1px rgb(var(--accent-rgb) / 0.7); }
+
+/* Status chips share one shape everywhere. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.5rem;
+  padding: 0 0.625rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+/* Page header: the title sits on the canvas, not on a white strip. */
+.page-head {
+  position: relative;
+  padding: 1.5rem 1rem 1rem;
+}
+@media (min-width: 640px) { .page-head { padding: 1.75rem 1.5rem 1.25rem; } }
+@media (min-width: 1024px) { .page-head { padding: 2rem 2rem 1.25rem; } }
+.page-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+/* Fade-up entrance for page content. Respects reduced motion. */
+@keyframes glow-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.rise { animation: glow-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.rise-1 { animation-delay: 40ms; }
+.rise-2 { animation-delay: 90ms; }
+.rise-3 { animation-delay: 140ms; }
+.rise-4 { animation-delay: 190ms; }
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+}
+
+/* Shimmering skeletons instead of a flat pulse. */
+.skeleton {
+  background: linear-gradient(90deg, var(--ui-tint-2) 0%, var(--ui-tint-3) 50%, var(--ui-tint-2) 100%);
+  background-size: 200% 100%;
+  animation: glow-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes glow-shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* ═════════════════════════════════════════════════════════════
+   THE RAIL (desktop sidebar + mobile drawer)
+   ═════════════════════════════════════════════════════════════ */
+.rail {
+  background-color: var(--ui-surface-raised);
+  border: 1px solid var(--ui-line);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 1px 0 var(--ui-highlight), var(--ui-shadow-lg);
+}
+.rail-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--ui-text-4);
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 200ms ease;
+}
+.rail-link:hover { color: var(--ui-text); background-color: var(--ui-tint-2); }
+.rail-link .rail-icon { color: var(--ui-text-faint); transition: color 160ms ease; }
+.rail-link:hover .rail-icon { color: var(--ui-text-3); }
+.rail-link[aria-current="page"] {
+  color: var(--ui-text);
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.16), rgb(var(--accent-rgb) / 0.04) 80%);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.22);
+}
+.rail-link[aria-current="page"] .rail-icon { color: var(--accent-text); filter: drop-shadow(0 0 6px rgb(var(--accent-rgb) / 0.6)); }
+.rail-link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -0.625rem;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+  box-shadow: 0 0 12px 2px rgb(var(--accent-rgb) / 0.7);
+}
+.rail-section {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ui-text-faint);
+}
+.rail-badge {
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 0 12px -2px rgb(var(--accent-rgb) / 0.8);
+}
+.rail-promo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid rgb(var(--accent-rgb) / 0.25);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(var(--accent-rgb) / 0.35), transparent 60%),
+    radial-gradient(90% 80% at 0% 100%, rgb(var(--accent-2-rgb) / 0.22), transparent 60%),
+    var(--ui-chrome);
+  color: #fff;
+}
+
+/* Mobile chrome follows the theme too. */
+.nav-chrome {
+  background-color: var(--ui-surface-raised);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  border-color: var(--ui-line);
+  color: var(--ui-text);
+}
+.bottomnav-bar {
+  background-color: var(--ui-surface-raised);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  border-color: var(--ui-line);
+  box-shadow: var(--ui-shadow-lg);
+}
+.bottomnav-bar .bottomnav-idle { color: var(--ui-text-muted); }
+.bottomnav-bar .bottomnav-idle:hover { color: var(--ui-text); }
+.bottomnav-active {
+  color: #fff;
+  background-image: linear-gradient(135deg, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb)));
+  box-shadow: 0 6px 18px -6px rgb(var(--accent-rgb) / 0.75);
+}
+
+/* ═════════════════════════════════════════════════════════════
+   CALENDAR + TABLE SURFACES
+   ═════════════════════════════════════════════════════════════ */
+.cal-cell { background-color: var(--ui-surface); background-image: linear-gradient(180deg, var(--ui-highlight) 0%, transparent 40%); }
+.cal-cell-muted {
+  background-color: var(--ui-tint-1);
+  background-image: repeating-linear-gradient(-45deg, var(--ui-line-softer) 0px, var(--ui-line-softer) 1px, transparent 1px, transparent 7px);
+  box-shadow: none;
+}
+.cal-cell-weekend { background-color: color-mix(in srgb, var(--ui-surface-solid) 60%, transparent); }
+.cal-cell-today {
+  background-color: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent-line), inset 0 0 24px -6px rgb(var(--accent-rgb) / 0.35);
+}
+.cal-gridlines { background-color: var(--ui-line); }
+.table-cards {
+  --tc-border: var(--ui-line);
+  --tc-bg: var(--ui-surface);
+  --tc-label: var(--ui-text-faint);
+}
+.hero-wash {
+  background-image: linear-gradient(135deg, rgb(var(--accent-rgb) / 0.14) 0%, rgb(var(--accent-rgb) / 0.04) 42%, transparent 74%);
+}
+.quick-action { background-color: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-text); }
+.quick-action:hover { background-color: var(--accent-tint-2); border-color: var(--accent-line-strong); box-shadow: var(--ui-glow); }
+
+/* ═════════════════════════════════════════════════════════════
+   DASHBOARD
+   The hero stays dark in both modes (it carries the brand art,
+   which is lit on black). Pair it with .bg-slate-950 so the dark
+   chrome tokens apply to everything inside.
+   ═════════════════════════════════════════════════════════════ */
+.hero-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-image:
+    radial-gradient(80% 120% at 85% 10%, rgb(var(--accent-rgb) / 0.32), transparent 60%),
+    radial-gradient(60% 90% at 0% 100%, rgb(var(--accent-2-rgb) / 0.18), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 60px -30px rgb(var(--accent-rgb) / 0.55), var(--ui-shadow-lg);
+}
+.hero-banner::after {
+  /* fine grid over the art, fading out to the left */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 10%, #000 70%);
+  mask-image: linear-gradient(90deg, transparent 10%, #000 70%);
+  pointer-events: none;
+}
+.hero-art {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+  pointer-events: none;
+  user-select: none;
+}
+@media (max-width: 767px) { .hero-art { opacity: 0.45; right: -30%; } }
+
+.hero-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #eef0f8;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  white-space: nowrap;
+}
+.hero-action:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
+.hero-action svg { width: 1rem; height: 1rem; opacity: 0.85; }
+.hero-action-primary {
+  color: #fff;
+  border-color: transparent;
+  background-image: linear-gradient(135deg, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb)));
+  box-shadow: 0 8px 24px -8px rgb(var(--accent-rgb) / 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.hero-action-primary:hover { background-image: linear-gradient(135deg, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb))); filter: brightness(1.08); }
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.75rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #dfe2ee;
+}
+.hero-chip-dot { width: 6px; height: 6px; border-radius: 999px; }
+
+/* Dashboard panel: glass, larger radius, lit top edge. */
+.dash-panel {
+  position: relative;
+  border-radius: 24px;
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  box-shadow: inset 0 1px 0 var(--ui-highlight), var(--ui-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+.dash-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.125rem 1.25rem 0.875rem;
+}
+@media (min-width: 640px) { .dash-panel-head { padding: 1.25rem 1.5rem 1rem; } }
+
+/* KPI tile */
+.kpi {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 1rem 1rem 0.75rem;
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  box-shadow: inset 0 1px 0 var(--ui-highlight), var(--ui-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+.kpi::before {
+  content: "";
+  position: absolute;
+  top: -40%;
+  right: -20%;
+  width: 70%;
+  height: 90%;
+  background: radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.14), transparent);
+  pointer-events: none;
+}
+@media (min-width: 640px) { .kpi { padding: 1.125rem 1.25rem 0.875rem; } }
+a.kpi:hover { transform: translateY(-2px); border-color: var(--accent-line); box-shadow: inset 0 1px 0 var(--ui-highlight), var(--ui-glow); }
+.kpi-danger::before { background: radial-gradient(closest-side, rgba(244, 63, 94, 0.16), transparent); }
+.kpi-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-text);
+  background: linear-gradient(135deg, rgb(var(--accent-rgb) / 0.2), rgb(var(--accent-rgb) / 0.06));
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.22), 0 6px 18px -8px rgb(var(--accent-rgb) / 0.7);
+}
+.kpi-icon-danger {
+  color: var(--danger);
+  background: linear-gradient(135deg, var(--danger-bg), transparent);
+  box-shadow: inset 0 0 0 1px var(--danger-line), 0 6px 18px -8px rgba(244, 63, 94, 0.6);
+}
+.delta { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 11.5px; font-weight: 650; padding: 0.1rem 0.45rem; border-radius: 999px; }
+.delta-up   { color: var(--ok);     background: var(--ok-bg); }
+.delta-down { color: var(--danger); background: var(--danger-bg); }
+.delta-flat { color: var(--ui-text-muted); background: var(--ui-tint-2); }
+
+/* Progress bar with a lit fill */
+.bar-track { height: 6px; border-radius: 999px; background: var(--ui-tint-2); overflow: hidden; }
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-image: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.75), rgb(var(--accent-hi-rgb)));
+  box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.6);
+  transition: width 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.bar-fill-ok     { background-image: linear-gradient(90deg, #10b981, #34d399); box-shadow: 0 0 10px rgba(16, 185, 129, 0.55); }
+.bar-fill-warn   { background-image: linear-gradient(90deg, #f59e0b, #fbbf24); box-shadow: 0 0 10px rgba(245, 158, 11, 0.55); }
+.bar-fill-danger { background-image: linear-gradient(90deg, #e11d48, #fb7185); box-shadow: 0 0 10px rgba(244, 63, 94, 0.55); }
+
+/* Table on a glass panel */
+.dash-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.dash-table th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-text-faint);
+  text-align: left;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-tint-1);
+}
+.dash-table td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--ui-line-soft); vertical-align: middle; }
+.dash-table tbody tr { transition: background-color 140ms ease; }
+.dash-table tbody tr:hover { background: var(--ui-tint-1); }
+.dash-table tbody tr:last-child td { border-bottom: 0; }
+.dash-table th:first-child, .dash-table td:first-child { padding-left: 1.5rem; }
+.dash-table th:last-child, .dash-table td:last-child { padding-right: 1.5rem; }
+
+/* Status pills (status meaning, never brand) */
+.pill-ok     { color: var(--ok);     background: var(--ok-bg);     border-color: var(--ok-line); }
+.pill-warn   { color: var(--warn);   background: var(--warn-bg);   border-color: var(--warn-line); }
+.pill-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-line); }
+.pill-info   { color: var(--info);   background: var(--info-bg);   border-color: var(--info-line); }
+.pill-muted  { color: var(--ui-text-muted); background: var(--ui-tint-2); border-color: var(--ui-line); }
+.pill-accent { color: var(--accent-text); background: var(--accent-tint); border-color: var(--accent-line); }
+
+/* Activity timeline rail */
+.timeline { position: relative; }
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 1.0625rem;
+  top: 0.75rem;
+  bottom: 0.75rem;
+  width: 1px;
+  background: linear-gradient(180deg, rgb(var(--accent-rgb) / 0.45), var(--ui-line) 30%, transparent);
+}
+.timeline-node {
+  position: relative;
+  z-index: 1;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ui-surface-solid);
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+/* Severity tiles in Needs Attention */
+.sev-tile { width: 2.25rem; height: 2.25rem; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sev-high   { color: var(--danger); background: var(--danger-bg); box-shadow: inset 0 0 0 1px var(--danger-line); }
+.sev-medium { color: var(--warn);   background: var(--warn-bg);   box-shadow: inset 0 0 0 1px var(--warn-line); }
+.sev-low    { color: var(--info);   background: var(--info-bg);   box-shadow: inset 0 0 0 1px var(--info-line); }
+.attn-row { transition: background-color 140ms ease, transform 140ms ease; }
+.attn-row:hover { background: var(--ui-tint-1); }
+
+/* ═════════════════════════════════════════════════════════════
+   PAGE STRIP — page headers, toolbars and tab bars that used to be
+   white strips. They sit on the canvas now: a soft accent wash from
+   the top-left and a hairline that fades at both ends.
+   ═════════════════════════════════════════════════════════════ */
+.page-strip {
+  position: relative;
+  background-color: color-mix(in srgb, var(--ui-surface) 55%, transparent);
+  background-image: radial-gradient(70% 140% at 0% 0%, rgb(var(--accent-rgb) / 0.09), transparent 60%);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+.page-strip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.35), var(--ui-line) 30%, var(--ui-line) 70%, transparent);
+  pointer-events: none;
+}
+.page-strip + .page-strip { background-image: none; }
+.page-strip h1 { letter-spacing: -0.02em; }
+
+/* ═════════════════════════════════════════════════════════════
+   AUTH SCENES (login, set password, request access, trial ended)
+   Always dark: the brand art is lit on black.
+   ═════════════════════════════════════════════════════════════ */
+.auth-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image:
+    radial-gradient(60% 70% at 0% 0%, rgb(var(--accent-rgb) / 0.22), transparent 60%),
+    radial-gradient(50% 60% at 100% 100%, rgb(var(--accent-2-rgb) / 0.14), transparent 60%);
+}
+.auth-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(80% 80% at 50% 40%, #000, transparent 75%);
+  mask-image: radial-gradient(80% 80% at 50% 40%, #000, transparent 75%);
+  pointer-events: none;
+}
+.auth-art {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% center;
+  mix-blend-mode: screen;
+  opacity: 0.9;
+  pointer-events: none;
+  user-select: none;
+}
+@media (max-width: 1023px) { .auth-art { opacity: 0.4; } }
+.auth-gradient-text {
+  background-image: linear-gradient(90deg, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb)) 45%, rgb(var(--accent-2-rgb)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.auth-feature {
+  background: rgba(10, 10, 16, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.auth-card {
+  background: rgba(14, 14, 22, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 40px 80px -30px rgba(0, 0, 0, 0.8), 0 0 80px -30px rgb(var(--accent-rgb) / 0.5);
+}
+.auth-cta {
+  background-image: linear-gradient(135deg, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb)));
+  box-shadow: 0 10px 30px -10px rgb(var(--accent-rgb) / 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.auth-cta:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.auth-cta:active:not(:disabled) { transform: none; }
+
+/* ═════════════════════════════════════════════════════════════
+   DARK SLATE RAMP → CHROME
+   Dark panels (chat, admin) use slate-600…950 with opacity variants
+   (bg-slate-800/60), which no class remap can catch. Pointing the
+   ramp itself at the theme's chrome makes every one of those follow
+   the brand — warm in Gloo, ink-blue elsewhere. Declared on html,
+   where the theme and .dark classes live, so the chrome values
+   resolve per theme.
+   ═════════════════════════════════════════════════════════════ */
+html {
+  --color-slate-950: var(--ui-chrome);
+  --color-slate-900: color-mix(in srgb, var(--ui-chrome) 60%, var(--ui-chrome-2));
+  --color-slate-800: var(--ui-chrome-2);
+  --color-slate-700: color-mix(in srgb, var(--ui-chrome-2) 84%, #ffffff);
+  --color-slate-600: color-mix(in srgb, var(--ui-chrome-2) 68%, #ffffff);
+}
+
+/* ═════════════════════════════════════════════════════════════
+   GLYPHS — the app's own icon set (components/ui/Glyph.tsx).
+   White-on-transparent masks painted in currentColor, so they
+   follow text colour, theme and dark mode like vector icons.
+   ═════════════════════════════════════════════════════════════ */
+.glyph {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+/* ═════════════════════════════════════════════════════════════
+   TEXTURES — highlighted and selected surfaces.
+   public/textures/*.webp are monochrome light (white + alpha), made
+   in ChatGPT. Full-strength ones are used as MASKS over an accent
+   layer, so the light comes out in the brand colour in every theme;
+   the -soft ones are laid straight over accent fills.
+     fluted   — reeded glass: the selected thing (active nav, chosen
+                pill, primary action)
+     caustics — light leak: the highlighted thing (urgent panel,
+                hovered KPI, auth card)
+     mesh     — HUD grid: hero surfaces
+   ═════════════════════════════════════════════════════════════ */
+.tex-layer, .rail-link[aria-current="page"]::after, .glow-edge::after,
+.kpi::after, .hero-banner::before, .bottomnav-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: cover;
+  mask-size: cover;
+}
+
+/* Selected: active nav item */
+.rail-link[aria-current="page"]::after {
+  background: linear-gradient(90deg, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb) / 0.4));
+  -webkit-mask-image: url(/textures/fluted.webp);
+  mask-image: url(/textures/fluted.webp);
+  -webkit-mask-position: left center;
+  mask-position: left center;
+  opacity: 0.32;
+}
+.dark .rail-link[aria-current="page"]::after { opacity: 0.4; }
+
+/* Selected: mobile bottom-nav pill */
+.bottomnav-active { position: relative; overflow: hidden; }
+.bottomnav-active::after {
+  background: #fff;
+  -webkit-mask-image: url(/textures/fluted.webp);
+  mask-image: url(/textures/fluted.webp);
+  opacity: 0.28;
+}
+.bottomnav-active > :not(.absolute) { position: relative; z-index: 1; }
+
+/* Selected / primary: every accent fill (chosen filter pill, active tab,
+   primary button) carries a faint reeded-glass sheen over its gradient. */
+.bg-indigo-500, .bg-indigo-600, .bg-indigo-700,
+:is(button, a, [role="button"]):is(.bg-indigo-500, .bg-indigo-600, .bg-indigo-700):not(:disabled):hover,
+.hover\:bg-indigo-600:hover, .hover\:bg-indigo-700:hover, .hover\:bg-indigo-500:hover {
+  background-size: 260% 260%, auto;
+  background-position: 30% 50%, 0 0;
+}
+.bg-indigo-500, .bg-indigo-600, .bg-indigo-700 {
+  background-image: url(/textures/fluted-soft.webp), linear-gradient(135deg, rgb(var(--accent-hi-rgb)) 0%, rgb(var(--accent-rgb)) 55%, rgb(var(--accent-rgb)) 100%);
+}
+:is(button, a, [role="button"]):is(.bg-indigo-500, .bg-indigo-600, .bg-indigo-700):not(:disabled):hover,
+.hover\:bg-indigo-600:hover, .hover\:bg-indigo-700:hover, .hover\:bg-indigo-500:hover {
+  background-image: url(/textures/fluted-soft.webp), linear-gradient(135deg, rgb(var(--accent-hi-rgb)) 0%, rgb(var(--accent-hi-rgb)) 30%, rgb(var(--accent-rgb)) 100%);
+}
+.hero-action-primary, .auth-cta {
+  background-image: url(/textures/fluted-soft.webp), linear-gradient(135deg, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb)));
+  background-size: 260% 260%, auto;
+  background-position: 30% 50%, 0 0;
+}
+.hero-action-primary:hover {
+  background-image: url(/textures/fluted-soft.webp), linear-gradient(135deg, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb)));
+}
+
+/* Highlighted: urgent panels, auth cards — a light leak from the top-right
+   corner, in the accent. */
+.glow-edge::after {
+  background: radial-gradient(90% 120% at 100% 0%, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb) / 0.6) 60%, transparent);
+  -webkit-mask-image: url(/textures/caustics.webp);
+  mask-image: url(/textures/caustics.webp);
+  -webkit-mask-position: right top;
+  mask-position: right top;
+  opacity: 0.22;
+  z-index: 0;
+}
+.dark .glow-edge::after { opacity: 0.3; }
+.glow-edge > :not(.absolute):not(.fixed) { position: relative; z-index: 1; }
+
+/* Highlighted on hover: KPI tiles */
+.kpi::after {
+  background: linear-gradient(225deg, rgb(var(--accent-hi-rgb)), rgb(var(--accent-rgb) / 0.3) 70%);
+  -webkit-mask-image: url(/textures/caustics.webp);
+  mask-image: url(/textures/caustics.webp);
+  -webkit-mask-position: right top;
+  mask-position: right top;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+a.kpi:hover::after { opacity: 0.28; }
+.kpi-danger::after {
+  background: linear-gradient(225deg, #fb7185, rgba(244, 63, 94, 0.3) 70%);
+  opacity: 0.14;
+}
+a.kpi-danger:hover::after { opacity: 0.3; }
+
+/* Hero banner: HUD mesh behind the brand art, replacing the plain grid */
+.hero-banner::before {
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.5), rgb(var(--accent-hi-rgb)) 80%);
+  -webkit-mask-image: url(/textures/mesh.webp);
+  mask-image: url(/textures/mesh.webp);
+  opacity: 0.35;
+}
+.hero-banner::after { display: none; }
+.hero-action .glyph { width: 1rem; height: 1rem; opacity: 0.9; }

@@ -1,32 +1,40 @@
 import type { Metadata, Viewport } from "next";
+import { Manrope, Sora } from "next/font/google";
 import "./globals.css";
+import "./glow.css";
+import { BRAND } from "@/lib/brand";
+import { themeClass } from "@/lib/theme";
+
+const sans = Manrope({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const display = Sora({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { ServiceWorkerProvider } from "@/components/providers/ServiceWorkerProvider";
 
 export const metadata: Metadata = {
   // The installed app is "Studio Flow" — that is what fits under an icon and
-  // what people call it. The full name stays as the title template so a
-  // browser tab still says whose it is.
+  // what people call it. The full name is the title so a tab says whose it is.
   title: {
-    default: "Studio Flow",
-    template: "%s · Studio Flow",
+    default: BRAND.fullName,
+    template: `%s · ${BRAND.fullName}`,
   },
-  applicationName: "Studio Flow",
+  applicationName: BRAND.product,
   description:
-    "Run your creative agency on one flow — clients, projects, tasks, quotes, invoices, files and more.",
-  // Next generates /manifest.webmanifest from app/manifest.ts and links it
-  // automatically; naming it here keeps it explicit.
+    "Run your creative agency on one flow — clients, projects, tasks, invoices, files and more.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: `${BRAND.iconDir}/icon-192.png`, sizes: "192x192", type: "image/png" },
+      { url: `${BRAND.iconDir}/icon-512.png`, sizes: "512x512", type: "image/png" },
+    ],
+    apple: `${BRAND.iconDir}/apple-touch-icon.png`,
+  },
   appleWebApp: {
     capable: true,
-    title: "Studio Flow",
-    // Translucent, so the app's own dark chrome runs up behind the clock
-    // instead of leaving a white band above the header. Safe here because
-    // .appbar reserves --safe-top for exactly this.
+    title: BRAND.product,
+    // Translucent, so the app's own chrome runs up behind the clock.
     statusBarStyle: "black-translucent",
   },
-  // iOS home-screen apps have no browser chrome to go back with, and a
-  // detected phone number turning into a link inside an invoice is worse
+  // A detected phone number turning into a link inside an invoice is worse
   // than useless.
   formatDetection: { telephone: false },
 };
@@ -35,8 +43,8 @@ export const viewport: Viewport = {
   // Matches the manifest and the sidebar chip, so the phone's status bar and
   // the splash screen are the same indigo the app opens into.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#4f46e5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+    { media: "(prefers-color-scheme: light)", color: BRAND.themeColor },
+    { media: "(prefers-color-scheme: dark)", color: "#07070b" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -73,19 +81,19 @@ export default function RootLayout({
      * HTML with the client even if .dark was added by the script above,
      * avoiding a mismatch warning.
      */
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${display.variable} ${themeClass(BRAND.defaultTheme)}`}>
       <head>
         {/*
           Next emits the standardised `mobile-web-app-capable`. iOS before
           16.4 only understands the legacy spelling, and without it "Add to
-          Home Screen" opens Studio Flow in a Safari tab with the address bar
+          Home Screen" opens the app in a Safari tab with the address bar
           rather than as an app. Costs one tag; nothing newer is harmed by it.
         */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="bg-gray-50 text-gray-900 antialiased">
+      <body className="antialiased">
         <ThemeProvider>{children}</ThemeProvider>
         <ServiceWorkerProvider />
       </body>

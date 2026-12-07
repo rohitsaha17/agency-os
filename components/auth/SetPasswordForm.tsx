@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, ArrowRight, Check } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { BRAND } from "@/lib/brand";
 
 /**
  * First-time password setup for a signed-in user (post-onboarding, or a
@@ -44,13 +45,15 @@ export function SetPasswordForm({ name, token }: { name?: string; token?: string
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-sm">
+    <div className="auth-scene min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative backdrop */}
+      <img src={BRAND.loginArt} alt="" aria-hidden="true" className="auth-art" />
+      <div className="w-full max-w-sm auth-card glow-edge rounded-[28px] p-7 sm:p-9">
         <div className="flex items-center gap-3 text-white mb-8">
           <BrandLogo className="w-9 h-9" />
           <div className="leading-tight">
-            <p className="text-lg font-bold tracking-tight">Vibrnd</p>
-            <p className="text-[10px] font-medium tracking-[0.25em] uppercase text-slate-400">Studio Flow</p>
+            <p className="text-lg font-bold tracking-tight">{BRAND.company}</p>
+            <p className="text-[10px] font-medium tracking-[0.25em] uppercase text-slate-400">{BRAND.product}</p>
           </div>
         </div>
 
@@ -76,7 +79,7 @@ export function SetPasswordForm({ name, token }: { name?: string; token?: string
               type="password" required autoFocus value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
-              className="w-full px-4 py-3 text-sm rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-full px-4 py-3 text-sm rounded-xl bg-white/[0.04] border border-white/10 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
           <div>
@@ -85,7 +88,7 @@ export function SetPasswordForm({ name, token }: { name?: string; token?: string
               type="password" required value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="Re-enter your password"
-              className="w-full px-4 py-3 text-sm rounded-xl bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-full px-4 py-3 text-sm rounded-xl bg-white/[0.04] border border-white/10 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
           <button

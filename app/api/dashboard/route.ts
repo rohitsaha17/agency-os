@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { jsonFor } from "@/lib/api-permissions";
@@ -201,6 +202,52 @@ export async function GET(req: NextRequest) {
         select: { currency: true },
       }),
     ]);
+
+    // ── Twelve-week trend (dashboard charts) ──────────────────
+    // Weeks come from the database so bucket edges and the counts agree on
+    // one clock. Completion uses updatedAt on DONE, as completedThisMonth does.
+    // A task's completion date is its last move to DONE in status_history;
+    // updatedAt only for tasks finished before history was recorded. (Dating
+    // by updatedAt alone would count an old finished task again whenever it
+    // was edited.)
+    const weekly = await prisma.$queryRaw<{ week: string; created: number; completed: number }[]>(Prisma.sql`
+      WITH done AS (
+        SELECT coalesce(
+          (SELECT max(sh."changedAt") FROM status_history sh
+            WHERE sh."organizationId" = ${orgId} AND sh."entityType" = 'TASK'
+              AND sh."entityId" = t.id AND sh."toStatus" = 'DONE'),
+          t."updatedAt") AS at
+        FROM tasks t
+        WHERE t."organizationId" = ${orgId} AND t."deletedAt" IS NULL AND t.status = 'DONE'
+      )
+      SELECT to_char(w, 'YYYY-MM-DD') AS week,
+        (SELECT count(*) FROM tasks t
+          WHERE t."organizationId" = ${orgId} AND t."deletedAt" IS NULL
+            AND t."createdAt" >= w AND t."createdAt" < w + interval '7 days')::int AS created,
+        (SELECT count(*) FROM done d
+          WHERE d.at >= w AND d.at < w + interval '7 days')::int AS completed
+      FROM generate_series(date_trunc('week', now()) - interval '11 weeks', date_trunc('week', now()), interval '1 week') AS w
+      ORDER BY w`);
+    const revenueByWeek = new Map<string, number>();
+    if (showFinancials) {
+      const rows = await prisma.$queryRaw<{ week: string; revenue: number }[]>(Prisma.sql`
+        SELECT to_char(date_trunc('week', i."paidAt"), 'YYYY-MM-DD') AS week,
+          sum(li.quantity * li."unitPrice"
+              * (1 - coalesce(i."discountPct", 0) / 100)
+              * (1 + coalesce(i."taxPct", 0) / 100))::float AS revenue
+        FROM invoices i JOIN invoice_line_items li ON li."invoiceId" = i.id
+        WHERE i."organizationId" = ${orgId} AND i.status = 'PAID' AND coalesce(li."isFree", false) = false
+          AND i."paidAt" >= date_trunc('week', now()) - interval '11 weeks'
+        GROUP BY 1`);
+      for (const r of rows) revenueByWeek.set(r.week, Number(r.revenue) || 0);
+    }
+    // `revenue` is a money field: stripFinancials drops it for everyone else.
+    const trend = weekly.map((w) => ({
+      week: w.week,
+      created: Number(w.created),
+      completed: Number(w.completed),
+      ...(showFinancials ? { revenue: revenueByWeek.get(w.week) ?? 0 } : {}),
+    }));
 
     // ── Compute stats ─────────────────────────────────────────
 
@@ -415,6 +462,7 @@ export async function GET(req: NextRequest) {
       },
 
       recentActivity: feed,
+      trend,
     });
   } catch (e) {
     return handleApiError(e, "GET /api/dashboard");

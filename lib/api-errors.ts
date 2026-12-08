@@ -70,23 +70,28 @@ export function handleApiError(err: unknown, tag?: string): NextResponse {
     console.error(prefix, "Non-Error thrown:", typeof err, err);
   }
 
-  // Surface the underlying error name + a useful line of message to
-  // callers. Solo-dev deploys: worth the debuggability trade-off.
-  // Tighten to a generic "Internal error" once real end users show up.
-  //
-  // Prisma errors format their message with a bunch of leading whitespace
-  // and the useful line 2+ lines down, so we pick the first NON-EMPTY line
-  // rather than "message.split('\\n')[0]" (which was returning "").
-  // Prisma errors also carry a `.code` (P1001, P2002, etc.) — that's often
-  // the single most useful piece of info, so include it if present.
-  let detail = "Unknown internal error";
-  if (err instanceof Error) {
+  const prismaCode = err instanceof Error ? (err as unknown as { code?: string }).code : undefined;
+
+  // Database unreachable / connection pool exhausted. Tell the person
+  // something true and actionable instead of a Prisma stack line.
+  if (prismaCode && ["P1001", "P1002", "P1008", "P1017", "P2024"].includes(prismaCode)) {
+    return NextResponse.json(
+      { error: { message: `We can't reach the database right now. Please try again in a minute. (${prismaCode})`, code: "DB_UNAVAILABLE" } },
+      { status: 503 },
+    );
+  }
+
+  // Real people use this now, so production shows a plain message with just
+  // the error code for support; the full detail is in the server log above.
+  // Development keeps the first meaningful line for debuggability. (Prisma
+  // messages open with whitespace and put the useful line further down.)
+  let detail = `Something went wrong on our side. Please try again.${prismaCode ? ` (${prismaCode})` : ""}`;
+  if (process.env.NODE_ENV !== "production" && err instanceof Error) {
     const firstMeaningfulLine =
       err.message
         .split("\n")
         .map((l) => l.trim())
         .find((l) => l.length > 0) ?? "";
-    const prismaCode = (err as unknown as { code?: string }).code;
     detail = `${err.name}${prismaCode ? ` (${prismaCode})` : ""}: ${firstMeaningfulLine.slice(0, 320) || "(no message)"}`;
   }
 

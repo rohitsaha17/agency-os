@@ -334,7 +334,7 @@ export function RowMenu({ items, label = "Actions" }: { items: MenuItem[]; label
  */
 export function Table({ children, minWidth = 720 }: { children: ReactNode; minWidth?: number }) {
   return (
-    <div className="overflow-x-auto -mx-4 sm:mx-0 border-y sm:border sm:rounded-xl border-gray-200 dark:border-white/[0.08] bg-white dark:bg-slate-900">
+    <div className="sticky-head overflow-x-auto -mx-4 sm:mx-0 border-y sm:border sm:rounded-xl border-gray-200 dark:border-white/[0.08] bg-white dark:bg-slate-900">
       <table className="w-full text-[13px]" style={{ minWidth }}>
         {children}
       </table>

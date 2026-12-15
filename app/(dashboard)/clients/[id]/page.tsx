@@ -1314,7 +1314,7 @@ export default function ClientDetailPage() {
                 </div>
               ) : (
                 <TableCards>
-                <div className="overflow-x-auto bg-white border border-gray-200 rounded-xl overflow-hidden">
+                <div className="sticky-head overflow-x-auto bg-white border border-gray-200 rounded-xl overflow-hidden">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-100">
@@ -1655,7 +1655,7 @@ export default function ClientDetailPage() {
               </div>
             ) : (
               <TableCards>
-              <div className="overflow-x-auto bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <div className="sticky-head overflow-x-auto bg-white border border-gray-200 rounded-xl overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-gray-100">
@@ -1796,7 +1796,7 @@ export default function ClientDetailPage() {
                           <span className="ml-auto text-xs font-medium text-gray-500">{formatMoney(groupTotal, currency)}</span>
                         </div>
                         <TableCards>
-                        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+                        <div className="sticky-head bg-white border border-gray-200 rounded-xl overflow-hidden">
                           <table className="w-full text-sm">
                             <thead>
                               <tr className="bg-gray-50/50 dark:bg-slate-800/40 text-xs text-gray-500 uppercase tracking-wide">
@@ -1910,7 +1910,7 @@ export default function ClientDetailPage() {
                 </div>
               ) : (
                 <TableCards>
-                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+                <div className="sticky-head bg-white border border-gray-200 rounded-xl overflow-hidden">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="bg-gray-50/50 dark:bg-slate-800/40 text-xs text-gray-500 uppercase tracking-wide">

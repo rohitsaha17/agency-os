@@ -421,9 +421,9 @@ export function TaskList({ tasks, onOpen, onStatusChange, onAddTask, onAddSubtas
   ];
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 border-b border-gray-200 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+    <div className="bg-white border border-gray-200 rounded-xl overflow-clip">
+      {/* Header — stays in view while a long task list scrolls */}
+      <div className="sticky-row flex items-center gap-2 px-3 py-2 bg-gray-50 border-b border-gray-200 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
         <div className="w-9 flex-shrink-0" />
         <span className="flex-1">Task</span>
         <span className="w-16 text-center">Assignees</span>

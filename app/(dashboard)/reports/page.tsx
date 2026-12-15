@@ -15,6 +15,7 @@ import { useCurrentUser } from "@/lib/useCurrentUser";
 import { can } from "@/lib/permissions";
 import { RequireCapability } from "@/components/layout/RequireCapability";
 import { TableCards } from "@/components/ui/TableCards";
+import { SearchBox } from "@/components/people/kit";
 
 type Row = Record<string, string | number | null>;
 
@@ -42,6 +43,7 @@ function ReportsPageInner() {
   const [loading, setLoading] = useState(true);
   const [scoped, setScoped] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const seesFinancials = can(user, "reports.all");
   const available = REPORTS.filter((r) => !r.needsAll || seesFinancials);
@@ -60,6 +62,11 @@ function ReportsPageInner() {
   useEffect(() => { load(); }, [load]);
 
   const headers = rows.length > 0 ? Object.keys(rows[0]) : [];
+  // Narrow the report to rows mentioning a person, client, project… anywhere.
+  const q = query.trim().toLowerCase();
+  const shownRows = q
+    ? rows.filter((r) => Object.values(r).some((v) => String(v ?? "").toLowerCase().includes(q)))
+    : rows;
   const current = REPORTS.find((r) => r.id === report);
 
   return (
@@ -82,7 +89,7 @@ function ReportsPageInner() {
           </a>
         </div>
 
-        <div className="flex gap-1.5 mt-4 flex-wrap">
+        <div className="flex gap-1.5 mt-4 flex-wrap items-center">
           {available.map((r) => (
             <button key={r.id} onClick={() => setReport(r.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
@@ -93,6 +100,12 @@ function ReportsPageInner() {
               {r.label}
             </button>
           ))}
+          <SearchBox
+            value={query}
+            onChange={setQuery}
+            placeholder="Search this report…"
+            className="w-full sm:w-56 sm:ml-auto"
+          />
         </div>
       </div>
 
@@ -115,7 +128,7 @@ function ReportsPageInner() {
           </div>
         ) : (
           <TableCards>
-          <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto">
+          <div className="sticky-head bg-white border border-gray-200 rounded-xl overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200">
@@ -128,7 +141,7 @@ function ReportsPageInner() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r, i) => (
+                {shownRows.map((r, i) => (
                   <tr key={i} className={`border-b border-gray-100 ${i % 2 ? "bg-gray-50/40" : ""}`}>
                     {headers.map((h) => (
                       <td key={h} className="px-4 py-2.5 text-gray-700 whitespace-nowrap">
@@ -137,6 +150,13 @@ function ReportsPageInner() {
                     ))}
                   </tr>
                 ))}
+                {shownRows.length === 0 && (
+                  <tr>
+                    <td colSpan={headers.length} className="px-4 py-8 text-center text-sm text-gray-500">
+                      No rows match &ldquo;{query.trim()}&rdquo;.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

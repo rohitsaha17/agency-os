@@ -1244,3 +1244,52 @@ a.kpi-danger:hover::after { opacity: 0.3; }
 }
 .hero-banner::after { display: none; }
 .hero-action .glyph { width: 1rem; height: 1rem; opacity: 0.9; }
+
+/* ──────────────────────────────────────────────────────────────
+   Sticky table headers
+   ──────────────────────────────────────────────────────────────
+   A table's wrapper is a horizontal scroller (wide tables need it), and
+   a scroller traps `position: sticky` — the header can only stick inside
+   it, never to the page. So on tablet/desktop the wrapper becomes a
+   bounded box no taller than the screen: scroll the page until the table
+   reaches the top, and from there the rows scroll under a header that
+   stays put. Below sm tables turn into cards (TableCards) and have no
+   header row, so none of this applies there.
+
+   The header cell gets an opaque fill (the glass surfaces are
+   translucent, and rows would show through a see-through header) and its
+   rule is drawn as a shadow, because a border on a sticky cell in a
+   collapsed table scrolls away with the row beneath it. */
+@media (min-width: 640px) {
+  div.sticky-head {
+    max-height: calc(100dvh - var(--appbar-h) - var(--safe-top) - 2rem);
+    overflow: auto;
+  }
+  .sticky-head > table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background-color: var(--ui-surface-solid);
+    background-image: linear-gradient(var(--ui-tint-1), var(--ui-tint-1));
+    box-shadow: inset 0 -1px 0 var(--ui-line);
+  }
+}
+@media (min-width: 1024px) {
+  /* No app bar on desktop — the box can use the full height. */
+  div.sticky-head { max-height: calc(100dvh - 2rem); }
+}
+
+/* A header row in a list built from divs (not a <table>), stuck under the
+   app bar while its list scrolls with the page. Its panel must use
+   overflow-clip, not overflow-hidden: hidden makes the panel a scroller,
+   which pins the row inside it instead of to the page. */
+.sticky-row {
+  position: sticky;
+  top: calc(var(--appbar-h) + var(--safe-top));
+  z-index: 5;
+  background-color: var(--ui-surface-solid) !important;
+  background-image: linear-gradient(var(--ui-tint-1), var(--ui-tint-1));
+}
+@media (min-width: 1024px) {
+  .sticky-row { top: 0; }
+}

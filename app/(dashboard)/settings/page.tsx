@@ -17,6 +17,7 @@ import { CreativeTypeDot } from "@/components/content/CreativeTypeDot";
 import { Select } from "@/components/ui/Select";
 import { TableCards } from "@/components/ui/TableCards";
 import { TeamImportDialog } from "@/components/hr/TeamImportDialog";
+import { SearchBox } from "@/components/people/kit";
 
 /* ─────────────────────────────────────────────────────────────
    Helpers
@@ -1108,6 +1109,7 @@ function UsersTab() {
   const canInvite = can(me, "users.invite");
   const grantableRoles = ASSIGNABLE_ROLES.filter((r) => r !== "ADMIN" || canManage);
   const [users, setUsers]     = useState<TeamUser[]>([]);
+  const [memberQuery, setMemberQuery] = useState("");
   const [designations, setDesignations] = useState<DesignationRole[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
@@ -1271,6 +1273,15 @@ function UsersTab() {
 
   const activeUsers   = users.filter((u) => u.isActive);
   const inactiveUsers = users.filter((u) => !u.isActive);
+  // Search by name, email or job title — a 40-person list is a long scroll.
+  const q = memberQuery.trim().toLowerCase();
+  const matchesQuery = (u: TeamUser) =>
+    !q ||
+    u.name.toLowerCase().includes(q) ||
+    u.email.toLowerCase().includes(q) ||
+    (u.jobTitle?.name ?? "").toLowerCase().includes(q);
+  const shownActive   = activeUsers.filter(matchesQuery);
+  const shownInactive = inactiveUsers.filter(matchesQuery);
 
   return (
     <div className="space-y-6">
@@ -1279,7 +1290,17 @@ function UsersTab() {
         desc="Manage who has access to the platform and their permission level"
       >
         <div className="flex flex-wrap items-center justify-between gap-y-2 mb-4">
-          <p className="text-xs text-gray-500">{activeUsers.length} active member{activeUsers.length !== 1 ? "s" : ""}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-xs text-gray-500">
+              {q ? `${shownActive.length} of ${activeUsers.length}` : activeUsers.length} active member{activeUsers.length !== 1 ? "s" : ""}
+            </p>
+            <SearchBox
+              value={memberQuery}
+              onChange={setMemberQuery}
+              placeholder="Search members…"
+              className="w-full sm:w-56"
+            />
+          </div>
           {canInvite && (
             <div className="flex items-center gap-2">
               <button
@@ -1390,7 +1411,10 @@ function UsersTab() {
           </div>
         ) : (
           <div className="space-y-2">
-            {activeUsers.map((user) => (
+            {q && shownActive.length === 0 && (
+              <p className="text-sm text-gray-500 py-6 text-center">No active members match &ldquo;{memberQuery.trim()}&rdquo;.</p>
+            )}
+            {shownActive.map((user) => (
               <UserRow
                 key={user.id}
                 user={user}
@@ -1410,10 +1434,10 @@ function UsersTab() {
         )}
       </SectionCard>
 
-      {inactiveUsers.length > 0 && (
+      {shownInactive.length > 0 && (
         <SectionCard title="Deactivated Members" desc="These users can no longer log in but their data is preserved">
           <div className="space-y-2">
-            {inactiveUsers.map((user) => (
+            {shownInactive.map((user) => (
               <UserRow
                 key={user.id}
                 user={user}
@@ -1966,7 +1990,7 @@ function RolesTab() {
           </div>
         ) : (
           <TableCards>
-          <div className="overflow-x-auto">
+          <div className="sticky-head overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200">

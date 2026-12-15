@@ -1100,7 +1100,10 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* Content area */}
-      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 overflow-auto">
+      {/* overflow-x-clip, not overflow-auto: this region grows with the page and
+          never scrolls itself, and an auto scroller here would trap the task
+          list's sticky header inside it. Wide views (Kanban) scroll on their own. */}
+      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 overflow-x-clip">
         {/* ── TASKS TAB ── */}
         {pageTab === "plan" && <PlanTab projectId={id} />}
 
@@ -1363,7 +1366,7 @@ export default function ProjectDetailPage() {
                 <p className="text-xs text-gray-400">Track costs like tools, freelancers, printing, and more</p>
               </div>
             ) : (
-              <div className="overflow-x-auto bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <div className="sticky-head overflow-x-auto bg-white border border-gray-200 rounded-xl overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">
@@ -1976,7 +1979,7 @@ export default function ProjectDetailPage() {
                 })}
               </div>
 
-              <div className="hidden sm:block overflow-x-auto bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <div className="sticky-head hidden sm:block overflow-x-auto bg-white border border-gray-200 rounded-xl overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100 text-xs font-medium text-gray-400 uppercase tracking-wide">

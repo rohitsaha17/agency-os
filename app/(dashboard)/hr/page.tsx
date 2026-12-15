@@ -128,7 +128,7 @@ function HRPageBody() {
         <SearchBox
           value={query}
           onChange={setQuery}
-          placeholder="Search people…"
+          placeholder={tab === "shoots" ? "Search shoots, places, crew…" : "Search people…"}
           className="w-full sm:w-56"
         />
       </header>
@@ -191,7 +191,7 @@ function HRPageBody() {
           <TeamAvailabilityTab />
         </div>
       )}
-      {tab === "shoots" && <ShootsTab />}
+      {tab === "shoots" && <ShootsTab query={query} />}
       {tab === "payroll" && (
         <PayrollTab
           currency={currency} query={query}

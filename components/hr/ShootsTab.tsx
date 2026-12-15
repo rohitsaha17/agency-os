@@ -104,7 +104,7 @@ function layoutDay(shoots: Shoot[]): { shoot: Shoot; lane: number; lanes: number
   return out;
 }
 
-export function ShootsTab() {
+export function ShootsTab({ query = "" }: { query?: string } = {}) {
   const { user: me } = useCurrentUser();
   const confirm = useConfirm();
 
@@ -148,12 +148,20 @@ export function ShootsTab() {
   const days = useMemo(() => rangeKeys(window_.from, window_.to), [window_.from, window_.to]);
   const byDay = useMemo(() => {
     const m = new Map<string, Shoot[]>();
+    // The People search box filters shoots too: by title, place or anyone on it.
+    const q = query.trim().toLowerCase();
+    const matches = (s: Shoot) =>
+      !q ||
+      s.title.toLowerCase().includes(q) ||
+      (s.location ?? "").toLowerCase().includes(q) ||
+      s.participants.some((p) => p.name.toLowerCase().includes(q));
     for (const s of data ?? []) {
+      if (!matches(s)) continue;
       if (!m.has(s.date)) m.set(s.date, []);
       m.get(s.date)!.push(s);
     }
     return m;
-  }, [data]);
+  }, [data, query]);
 
   const { startHour, endHour } = useMemo(
     () => visibleHourRange(data ?? []),

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, CheckCheck, ChevronDown, ChevronUp } from "lucide-react";
 import { Select } from "@/components/ui/Select";
 import { refreshNotifications } from "@/lib/useNotifications";
+import { SearchBox } from "@/components/people/kit";
 
 interface NotificationRow {
   id: string;
@@ -34,6 +35,7 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"all" | "digests">("all");
   const [typeFilter, setTypeFilter] = useState("");
+  const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const fetchAll = useCallback(async () => {
@@ -70,6 +72,8 @@ export default function NotificationsPage() {
   const visible = items.filter((n) => {
     if (tab === "digests" && !isDigest(n.type)) return false;
     if (typeFilter && n.type !== typeFilter) return false;
+    const q = query.trim().toLowerCase();
+    if (q && !`${n.title} ${n.body ?? ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
@@ -81,7 +85,13 @@ export default function NotificationsPage() {
             <h1 className="text-xl font-semibold text-gray-900">Notifications</h1>
             <p className="text-sm text-gray-500 mt-0.5">{unread} unread</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchBox
+              value={query}
+              onChange={setQuery}
+              placeholder="Search notifications…"
+              className="w-full sm:w-56"
+            />
             <Select
               value={typeFilter}
               onChange={(v) => setTypeFilter(v)}
@@ -114,7 +124,7 @@ export default function NotificationsPage() {
         ) : visible.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Bell className="w-12 h-12 text-gray-200 mb-4" />
-            <p className="text-sm text-gray-500">Nothing here yet.</p>
+            <p className="text-sm text-gray-500">{query.trim() ? `Nothing matches “${query.trim()}”.` : "Nothing here yet."}</p>
           </div>
         ) : (
           <div className="max-w-2xl space-y-1.5">

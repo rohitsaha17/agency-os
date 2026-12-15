@@ -378,7 +378,7 @@ export function PlanTab({ projectId }: { projectId: string }) {
           {data.items.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-10">Nothing planned in this cycle yet.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="sticky-head overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50/60">

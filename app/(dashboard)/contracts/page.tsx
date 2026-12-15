@@ -89,8 +89,8 @@ function ContractsPageInner() {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-shrink-0">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:justify-between mb-5">
+      <div data-sticky-head className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-shrink-0">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:justify-between">
           <div>
             <h1 className="text-xl font-semibold text-gray-900">Contracts & NDAs</h1>
             <p className="text-sm text-gray-500 mt-0.5">Manage agreements with clients, external parties and your team</p>
@@ -100,8 +100,10 @@ function ContractsPageInner() {
           </Link>
         </div>
 
+      </div>
+      <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-1 flex-shrink-0">
         {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
             { label: "Total", value: stats.total, color: "text-gray-900" },
             { label: "Fully Signed", value: stats.signed, color: "text-emerald-600" },
@@ -115,6 +117,9 @@ function ContractsPageInner() {
           ))}
         </div>
 
+      </div>
+      {/* Filters stay pinned under the title (StickyHeads); the stats above scroll away. */}
+      <div data-sticky-head className="px-4 sm:px-6 lg:px-8 py-3 flex-shrink-0">
         {/* Filters */}
         <div className="flex items-center gap-3 flex-wrap">
           <div className="relative">

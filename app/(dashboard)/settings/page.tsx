@@ -2582,7 +2582,7 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Page header */}
-      <div className="bg-white border-b border-gray-200 px-6 lg:px-8 py-5">
+      <div data-sticky-head className="bg-white border-b border-gray-200 px-6 lg:px-8 py-5">
         <h1 className="text-xl font-bold text-gray-900">{managesOrg ? "Settings" : "My Account"}</h1>
         <p className="text-sm text-gray-500 mt-0.5">
           {managesOrg
@@ -2593,7 +2593,7 @@ export default function SettingsPage() {
 
       <div className="px-6 lg:px-8 py-6 max-w-5xl">
         {/* Tab bar */}
-        <div className="overflow-x-auto scrollbar-none -mx-6 px-6 mb-6">
+        <div data-sticky-head className="overflow-x-auto scrollbar-none -mx-6 px-6 py-2 -mt-2 mb-4">
           <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
             {visibleTabs.map(({ id, label, icon: Icon }) => (
               <button

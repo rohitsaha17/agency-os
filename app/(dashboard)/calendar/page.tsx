@@ -606,7 +606,7 @@ function CalendarPageBody() {
     // Viewport-locked so a whole month fits without scrolling the page.
     <div className="flex flex-col h-screen-below-appbar min-h-0">
       {/* ── Toolbar (single row, Google-style) ──────────────── */}
-      <div className="page-strip px-4 sm:px-6 py-2.5 flex-shrink-0">
+      <div data-sticky-head className="page-strip px-4 sm:px-6 py-2.5 flex-shrink-0">
         <div className="flex items-center gap-3 flex-wrap">
           <button onClick={goToday}
             className="px-4 py-1.5 text-sm font-medium border border-gray-300 rounded-full hover:bg-gray-50 text-gray-700">

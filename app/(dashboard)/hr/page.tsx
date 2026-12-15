@@ -118,6 +118,9 @@ function HRPageBody() {
 
   return (
     <div className="p-4 sm:p-6 space-y-4 max-w-[1500px] mx-auto w-full">
+      {/* Title, search and tabs stay pinned while a long tab scrolls (StickyHeads).
+          Bled to the container's edges so the fill covers the gutters too. */}
+      <div data-sticky-head className="-mx-4 sm:-mx-6 -mt-4 sm:-mt-6 px-4 sm:px-6 pt-4 sm:pt-6 space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-gray-900 dark:text-slate-100">People</h1>
@@ -158,6 +161,7 @@ function HRPageBody() {
           );
         })}
       </nav>
+      </div>
 
       {tab === "today" && (
         <TodayTab query={query} canManage={canManageHr} seesRecords={can(user, "hr.records")} onNavigate={navigate} />

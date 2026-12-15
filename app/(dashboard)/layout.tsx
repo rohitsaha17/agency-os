@@ -19,6 +19,7 @@ import { WorkspaceThemeClass } from "@/components/layout/WorkspaceTheme";
 import { verifySession, SESSION_COOKIE } from "@/lib/session";
 import { isSupportSession, SUPPORT_COOKIE } from "@/lib/platform-session";
 import { SupportBanner } from "@/components/layout/SupportBanner";
+import { StickyHeads } from "@/components/layout/StickyHeads";
 
 /*
   A window wide enough to contain whichever day "today" turns out to be once
@@ -183,6 +184,7 @@ export default async function DashboardLayout({
         <LimitedAccessGuard />
         {needsCheckIn && <CheckInGate name={seed?.name ?? ""} />}
         <DateInputAutoOpen />
+        <StickyHeads />
         {support && (
           <SupportBanner organization={seed?.organization?.name ?? "this workspace"} asName={seed?.name ?? "the owner"} />
         )}

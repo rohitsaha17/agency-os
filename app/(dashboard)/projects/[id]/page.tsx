@@ -877,7 +877,7 @@ export default function ProjectDetailPage() {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Header */}
-      <div className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-shrink-0">
+      <div data-sticky-head className="page-strip px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-shrink-0">
         {/* Back, then the trail. The breadcrumb says where you are; this says
             how to leave, and matches the client page. */}
         <button
@@ -1065,7 +1065,7 @@ export default function ProjectDetailPage() {
       )}
 
       {/* Page tabs */}
-      <div className="page-strip px-4 sm:px-6 lg:px-8">
+      <div data-sticky-head className="page-strip px-4 sm:px-6 lg:px-8">
         <div className="overflow-x-auto scrollbar-none -mb-px">
         <div className="flex items-center gap-1 whitespace-nowrap">
           {([

@@ -1262,7 +1262,8 @@ a.kpi-danger:hover::after { opacity: 0.3; }
    collapsed table scrolls away with the row beneath it. */
 @media (min-width: 640px) {
   div.sticky-head {
-    max-height: calc(100dvh - var(--appbar-h) - var(--safe-top) - 2rem);
+    /* --page-head-h: the pinned page title + tabs above (StickyHeads). */
+    max-height: max(16rem, calc(100dvh - var(--appbar-h) - var(--safe-top) - var(--page-head-h, 0px) - 2rem));
     overflow: auto;
   }
   .sticky-head > table > thead > tr > th {
@@ -1276,7 +1277,7 @@ a.kpi-danger:hover::after { opacity: 0.3; }
 }
 @media (min-width: 1024px) {
   /* No app bar on desktop — the box can use the full height. */
-  div.sticky-head { max-height: calc(100dvh - 2rem); }
+  div.sticky-head { max-height: max(16rem, calc(100dvh - var(--page-head-h, 0px) - 2rem)); }
 }
 
 /* A header row in a list built from divs (not a <table>), stuck under the
@@ -1285,11 +1286,30 @@ a.kpi-danger:hover::after { opacity: 0.3; }
    which pins the row inside it instead of to the page. */
 .sticky-row {
   position: sticky;
-  top: calc(var(--appbar-h) + var(--safe-top));
+  top: calc(var(--appbar-h) + var(--safe-top) + var(--page-head-h, 0px));
   z-index: 5;
   background-color: var(--ui-surface-solid) !important;
   background-image: linear-gradient(var(--ui-tint-1), var(--ui-tint-1));
 }
 @media (min-width: 1024px) {
-  .sticky-row { top: 0; }
+  .sticky-row { top: var(--page-head-h, 0px); }
+}
+
+/* ──────────────────────────────────────────────────────────────
+   Pinned page headers
+   ──────────────────────────────────────────────────────────────
+   Strips marked data-sticky-head (page title, tab bar) stay at the top
+   while the page scrolls. components/layout/StickyHeads sets each one's
+   `top` so several stack; the query below must match its STICKY_QUERY.
+   Phones keep a scrolling header — pinned, it would take a third of the
+   screen. The fill is near-opaque so rows passing underneath don't show
+   through the title. */
+@media (min-width: 768px) and (min-height: 600px) {
+  [data-sticky-head] {
+    position: sticky;
+    z-index: 20;
+    background-color: color-mix(in srgb, var(--ui-surface-solid) 92%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    backdrop-filter: blur(16px) saturate(1.3);
+  }
 }

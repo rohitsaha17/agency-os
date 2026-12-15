@@ -70,6 +70,10 @@ export function refreshNotifications() {
   return load();
 }
 
+function onVisible() {
+  if (document.visibilityState === "visible") load();
+}
+
 export function useNotifications() {
   const [local, setLocal] = useState<State>(state);
 
@@ -84,6 +88,9 @@ export function useNotifications() {
         // A hidden tab has nobody to notify.
         if (document.visibilityState === "visible") load();
       }, 60_000);
+      // Coming back to the tab (after reading things in another one, or the
+      // phone waking) refreshes at once instead of showing a minute-old badge.
+      document.addEventListener("visibilitychange", onVisible);
     }
 
     return () => {
@@ -91,6 +98,7 @@ export function useNotifications() {
       if (subscribers.size === 0 && timer) {
         clearInterval(timer);
         timer = null;
+        document.removeEventListener("visibilitychange", onVisible);
       }
     };
   }, []);

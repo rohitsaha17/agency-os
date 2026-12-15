@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, ChevronDown, ChevronUp } from "lucide-react";
 import { Select } from "@/components/ui/Select";
+import { refreshNotifications } from "@/lib/useNotifications";
 
 interface NotificationRow {
   id: string;
@@ -54,6 +55,7 @@ export default function NotificationsPage() {
     setItems((p) => p.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
     setUnread(0);
     await fetch("/api/notifications/read-all", { method: "POST" });
+    refreshNotifications(); // the sidebar bell reads its own feed — bring it in step now, not in a minute
   };
 
   const markRead = async (n: NotificationRow) => {
@@ -61,6 +63,7 @@ export default function NotificationsPage() {
     setItems((p) => p.map((x) => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)));
     setUnread((c) => Math.max(0, c - 1));
     await fetch(`/api/notifications/${n.id}/read`, { method: "PATCH" });
+    refreshNotifications();
   };
 
   const types = [...new Set(items.map((n) => n.type))].sort();

@@ -29,11 +29,19 @@ export async function GET(req: NextRequest) {
     const year = searchParams.get("year");
     const upcoming = searchParams.get("upcoming") === "1";
 
-    let range: { gte?: Date; lte?: Date } | undefined;
+    // A year shows every holiday that TOUCHES it, not only those that start in
+    // it: a Dec 30 – Jan 2 closure belongs to both years. So: starts on or
+    // before Dec 31, and ends (endDate, or the day itself) on or after Jan 1.
+    let range: object | undefined;
     if (year && /^\d{4}$/.test(year)) {
+      const first = new Date(`${year}-01-01T00:00:00.000Z`);
+      const last = new Date(`${year}-12-31T00:00:00.000Z`);
       range = {
-        gte: new Date(`${year}-01-01T00:00:00.000Z`),
-        lte: new Date(`${year}-12-31T00:00:00.000Z`),
+        date: { lte: last },
+        OR: [
+          { endDate: { gte: first } },
+          { endDate: null, date: { gte: first } },
+        ],
       };
     }
 
@@ -59,7 +67,7 @@ export async function GET(req: NextRequest) {
     const holidays = await prisma.holiday.findMany({
       where: {
         organizationId: user.organizationId,
-        ...(range && { date: range }),
+        ...(range ?? {}),
         ...(current ?? {}),
       },
       orderBy: { date: "asc" },

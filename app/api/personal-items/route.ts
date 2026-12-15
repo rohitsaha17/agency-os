@@ -45,7 +45,12 @@ export async function POST(req: NextRequest) {
     const user = await requireAuth(req);
     const { title, date: rawDate, time, note, userId, listId, starred } = await req.json();
     if (!title?.trim()) throw new ApiError("Title is required", 400);
-    const date = rawDate ?? new Date().toISOString().slice(0, 10);
+    // No date sent → today in the WORKSPACE's calendar. toISOString() is UTC,
+    // which files anything added before 5:30am in India under yesterday.
+    const date = rawDate ?? new Intl.DateTimeFormat("en-CA", {
+      timeZone: user.organization?.timezone || "UTC",
+      year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
     if (isNaN(new Date(date).getTime())) throw new ApiError("A valid date is required", 400);
 
     if (listId) {

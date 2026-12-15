@@ -19,17 +19,33 @@
  * defend anything.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Sun } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { CheckCircle2, Sun, Loader2, ArrowRight } from "lucide-react";
 import { broadcastChange } from "@/lib/live";
+import { BRAND } from "@/lib/brand";
 
 export function CheckInGate({ name }: { name: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  /*
+    Make the app underneath unreachable, not just covered: `inert` takes it
+    out of tab order and pointer/assistive reach (so Tab can't walk into the
+    sidebar behind this screen), and the body stops scrolling.
+  */
+  useEffect(() => {
+    const app = document.querySelector<HTMLElement>(".app-canvas");
+    app?.setAttribute("inert", "");
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      app?.removeAttribute("inert");
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
 
   const first = name.trim().split(" ")[0];
   const hour = new Date().getHours();
@@ -72,48 +88,59 @@ export function CheckInGate({ name }: { name: string }) {
 
   return (
     <div
-      // Above the sidebar and the app bar, both of which sit at z-40/50.
-      className="fixed inset-0 z-[60] flex items-center justify-center p-6 bg-gray-50 dark:bg-slate-950"
+      /*
+        Opaque on purpose, in both themes. The redesign's colour remap turns
+        bg-gray-50 into a 3% tint, which left this screen see-through with the
+        app showing underneath. bg-slate-950 is the solid chrome colour in every
+        theme. z-[80] keeps it above the sidebar (z-30), app bar and drawer
+        (z-40/50); only toasts, confirm dialogs and the support banner sit higher.
+      */
+      className="fixed inset-0 z-[80] overflow-y-auto bg-slate-950 text-slate-100"
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkin-heading"
     >
-      <div className="w-full max-w-sm text-center">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center mb-5">
-          {done
-            ? <CheckCircle2 className="w-7 h-7 text-emerald-500" />
-            : <Sun className="w-7 h-7 text-indigo-500 dark:text-indigo-400" />}
-        </div>
+      <div className="auth-scene min-h-full flex items-center justify-center p-6">
+        {/* eslint-disable-next-line @next/next/no-img-element -- decorative backdrop */}
+        <img src={BRAND.loginArt} alt="" aria-hidden="true" className="auth-art" />
+        <div className="auth-card glow-edge w-full max-w-sm rounded-[28px] p-7 sm:p-9 text-center rise">
+          <div className="kpi-icon !w-14 !h-14 !rounded-2xl mx-auto mb-5">
+            {done
+              ? <CheckCircle2 className="w-7 h-7 text-emerald-400" />
+              : <Sun className="w-7 h-7" />}
+          </div>
 
-        <h1 id="checkin-heading" className="text-xl font-semibold text-gray-900 dark:text-slate-100">
-          {greeting}{first ? `, ${first}` : ""}
-        </h1>
-        <p className="text-sm text-gray-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-          {done
-            ? "You're in. Opening your work…"
-            : "Check in to start your day. Your team sees who's available, so this is worth the one tap."}
-        </p>
-
-        {!done && (
-          <Button
-            size="lg"
-            onClick={checkIn}
-            loading={busy}
-            className="mt-6 w-full justify-center"
-          >
-            Check in
-          </Button>
-        )}
-
-        {error && (
-          <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 rounded-lg px-3 py-2 mt-4">
-            {error}
+          <h1 id="checkin-heading" className="text-2xl font-semibold tracking-tight text-white">
+            {greeting}{first ? `, ${first}` : ""}
+          </h1>
+          <p className="text-sm text-slate-400 mt-2 leading-relaxed">
+            {done
+              ? "You're in. Opening your work…"
+              : "Check in to start your day. Your team sees who's available, so this is worth the one tap."}
           </p>
-        )}
 
-        <p className="text-[11px] text-gray-400 dark:text-slate-500 mt-6">
-          A new day opens at 6am.
-        </p>
+          {!done && (
+            <button
+              type="button"
+              onClick={checkIn}
+              disabled={busy}
+              autoFocus
+              className="auth-cta mt-7 w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-xl text-white transition disabled:opacity-60"
+            >
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Check in <ArrowRight className="w-4 h-4" /></>}
+            </button>
+          )}
+
+          {error && (
+            <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2.5 mt-4">
+              {error}
+            </p>
+          )}
+
+          <p className="text-[11px] text-slate-500 mt-6">
+            A new day opens at 6am.
+          </p>
+        </div>
       </div>
     </div>
   );

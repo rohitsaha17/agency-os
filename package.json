@@ -40,5 +40,8 @@
     "typescript": "^6.0.2",
     "web-push": "^3.6.7",
     "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
   }
 }

@@ -23,7 +23,12 @@ async function alreadySentToday(userId: string, type: string, link: string, toda
   return !!existing;
 }
 
-export async function runV3Reminders(now = new Date()): Promise<Record<string, number>> {
+export async function runV3Reminders(
+  now = new Date(),
+  /** Limit to one workspace — an admin's "Run daily scan now" must not nudge other tenants. */
+  organizationId?: string,
+): Promise<Record<string, number>> {
+  const scope = organizationId ? { organizationId } : {};
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const tomorrow = new Date(today.getTime() + 86400000);
   const inThreeDays = new Date(today.getTime() + 3 * 86400000);
@@ -33,7 +38,7 @@ export async function runV3Reminders(now = new Date()): Promise<Record<string, n
   // ── 1. Posting tasks due today ──
   const posts = await prisma.task.findMany({
     where: {
-      deletedAt: null, kind: "POST", status: { not: "DONE" },
+      ...scope, deletedAt: null, kind: "POST", status: { not: "DONE" },
       dueDate: { gte: today, lt: tomorrow },
     },
     select: {
@@ -60,7 +65,10 @@ export async function runV3Reminders(now = new Date()): Promise<Record<string, n
 
   // ── 2. Cycles closing within three days ──
   const closing = await prisma.projectCycle.findMany({
-    where: { status: "OPEN", endDate: { gte: today, lte: inThreeDays } },
+    where: {
+      status: "OPEN", endDate: { gte: today, lte: inThreeDays },
+      ...(organizationId ? { project: { organizationId } } : {}),
+    },
     select: {
       id: true, label: true, endDate: true,
       project: {
@@ -91,7 +99,7 @@ export async function runV3Reminders(now = new Date()): Promise<Record<string, n
   // ── 3. Planning tasks nobody has started ──
   const stalePlanning = await prisma.task.findMany({
     where: {
-      deletedAt: null, kind: "PLANNING", status: "TODO",
+      ...scope, deletedAt: null, kind: "PLANNING", status: "TODO",
       dueDate: { lt: today },
     },
     select: {

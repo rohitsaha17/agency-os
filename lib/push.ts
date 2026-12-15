@@ -10,6 +10,7 @@
 //      (VAPID_SUBJECT is a "mailto:you@domain" or your site URL).
 //   3. `npx prisma db push` so the push_subscriptions table exists.
 
+import { after } from "next/server";
 import webpush from "web-push";
 import { prisma } from "@/lib/prisma";
 
@@ -78,5 +79,21 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
     );
   } catch (err) {
     console.error("[push] sendPushToUser failed:", err);
+  }
+}
+
+
+/**
+ * Send a push without holding up the response — but without letting the
+ * serverless runtime freeze the function before the push is out, either.
+ * Inside a request, Next's after() keeps the function alive until it
+ * finishes; outside one (scripts), it falls back to plain fire-and-forget.
+ */
+export function sendPushInBackground(...args: Parameters<typeof sendPushToUser>): void {
+  const send = () => sendPushToUser(...args).catch((err) => console.error("[push] failed:", err));
+  try {
+    after(send);
+  } catch {
+    void send();
   }
 }

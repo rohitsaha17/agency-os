@@ -1,7 +1,8 @@
 "use client";
 
 import { Glyph } from "@/components/ui/Glyph";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CheckCheck } from "lucide-react";
 import { useNotifications, patchNotifications, type NotificationItem } from "@/lib/useNotifications";
@@ -25,6 +26,33 @@ export function NotificationBell({ align = "left" }: { align?: "left" | "right" 
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  /*
+    The panel is portalled to <body> and positioned from the bell. The desktop
+    sidebar's glass rail is overflow-hidden (and its backdrop-filter traps
+    fixed children), so a panel rendered in place was clipped to the rail's
+    256px — the bell counted notifications nobody could open.
+  */
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const PANEL_W = 320;
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = rootRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const want = align === "right" ? r.right - PANEL_W : r.left;
+      const left = Math.max(8, Math.min(want, window.innerWidth - PANEL_W - 8));
+      setPos({ top: r.bottom + 8, left });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, align]);
   // Shared across every mounted bell — the sidebar renders three of them.
   const { items, unreadCount } = useNotifications();
 
@@ -32,7 +60,9 @@ export function NotificationBell({ align = "left" }: { align?: "left" | "right" 
   useEffect(() => {
     if (!open) return;
     const onClick = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (rootRef.current?.contains(t) || panelRef.current?.contains(t)) return;
+      setOpen(false);
     };
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
@@ -91,8 +121,12 @@ export function NotificationBell({ align = "left" }: { align?: "left" | "right" 
         )}
       </button>
 
-      {open && (
-        <div className={`absolute ${align === "right" ? "right-0" : "left-0"} top-full mt-2 w-80 max-h-[420px] flex flex-col rounded-2xl bg-white shadow-2xl border border-gray-200 z-50 overflow-hidden`}>
+      {open && pos && createPortal(
+        <div
+          ref={panelRef}
+          style={{ top: pos.top, left: pos.left, width: PANEL_W, maxHeight: `min(420px, calc(100vh - ${pos.top + 12}px))` }}
+          className="fixed flex flex-col rounded-2xl bg-white shadow-2xl border border-gray-200 z-[70] overflow-hidden backdrop-blur-xl"
+        >
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100">
             <span className="text-sm font-semibold text-gray-900">Notifications</span>
             <div className="flex items-center gap-3">
@@ -153,7 +187,8 @@ export function NotificationBell({ align = "left" }: { align?: "left" | "right" 
               </ul>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

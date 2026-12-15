@@ -2,6 +2,7 @@
 // v2 — unique keys on mixed-type results
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import {
   Search, X, FolderKanban, Users, CheckSquare, HardDrive,
   MessageSquare, ChevronRight,
@@ -44,18 +45,28 @@ export function GlobalSearch({ hideTrigger = false }: {
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /*
+    The sidebar mounts one palette in the desktop rail and one in the mobile
+    drawer. The dialog is portalled out to <body>, so a hidden copy would no
+    longer be hidden with its container — two dialogs would open at once.
+    This marker stays in place; only the copy whose container is actually
+    displayed answers Cmd/Ctrl+K and the search buttons.
+  */
+  const hostRef = useRef<HTMLSpanElement>(null);
+  const isLive = () => !!hostRef.current && hostRef.current.getClientRects().length > 0;
   const router = useRouter();
 
   // Open on Cmd+K / Ctrl+K
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        if (!isLive()) return;
         e.preventDefault();
         setOpen((v) => !v);
       }
       if (e.key === "Escape") setOpen(false);
     };
-    const openFromButton = () => setOpen(true);
+    const openFromButton = () => { if (isLive()) setOpen(true); };
     window.addEventListener("keydown", handler);
     window.addEventListener(OPEN_SEARCH_EVENT, openFromButton);
     return () => {
@@ -136,9 +147,13 @@ export function GlobalSearch({ hideTrigger = false }: {
 
   let flatIndex = 0;
 
+  const host = <span ref={hostRef} aria-hidden="true" className="block w-0 h-0 overflow-hidden" />;
+
   if (!open) {
-    if (hideTrigger) return null;
+    if (hideTrigger) return host;
     return (
+      <>
+      {host}
       <button
         onClick={() => setOpen(true)}
         className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-400 bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.08] rounded-lg transition-colors w-full"
@@ -147,10 +162,17 @@ export function GlobalSearch({ hideTrigger = false }: {
         <span className="flex-1 text-left text-xs text-slate-500">Search…</span>
         <kbd className="hidden sm:inline text-[10px] px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-500 font-mono">⌘K</kbd>
       </button>
+      </>
     );
   }
 
-  return (
+  /*
+    Portalled to <body>. The palette is mounted inside the sidebar, whose
+    glass rail has backdrop-filter + overflow-hidden; that makes it the
+    containing block for position:fixed, so without the portal this modal was
+    squeezed into (and clipped by) the 256px sidebar.
+  */
+  return <>{host}{createPortal(
     <>
       {/* Backdrop */}
       <div
@@ -263,6 +285,7 @@ export function GlobalSearch({ hideTrigger = false }: {
           </div>
         </div>
       </div>
-    </>
-  );
+    </>,
+    document.body,
+  )}</>;
 }

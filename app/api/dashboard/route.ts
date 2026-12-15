@@ -204,50 +204,78 @@ export async function GET(req: NextRequest) {
     ]);
 
     // ── Twelve-week trend (dashboard charts) ──────────────────
-    // Weeks come from the database so bucket edges and the counts agree on
-    // one clock. Completion uses updatedAt on DONE, as completedThisMonth does.
+    // Only the agency overview draws it (financials.view: admin / manager), so
+    // nobody else pays for the query or receives org-wide counts.
+    //
+    // Weeks are Monday-start in the WORKSPACE's timezone, not the database's
+    // (UTC): timestamps are stored as UTC wall time, so each is shifted to
+    // local time before bucketing. Otherwise an IST Monday 00:00–05:30 lands
+    // in the previous week.
+    //
     // A task's completion date is its last move to DONE in status_history;
-    // updatedAt only for tasks finished before history was recorded. (Dating
-    // by updatedAt alone would count an old finished task again whenever it
-    // was edited.)
-    const weekly = await prisma.$queryRaw<{ week: string; created: number; completed: number }[]>(Prisma.sql`
-      WITH done AS (
-        SELECT coalesce(
-          (SELECT max(sh."changedAt") FROM status_history sh
-            WHERE sh."organizationId" = ${orgId} AND sh."entityType" = 'TASK'
-              AND sh."entityId" = t.id AND sh."toStatus" = 'DONE'),
-          t."updatedAt") AS at
-        FROM tasks t
-        WHERE t."organizationId" = ${orgId} AND t."deletedAt" IS NULL AND t.status = 'DONE'
-      )
-      SELECT to_char(w, 'YYYY-MM-DD') AS week,
-        (SELECT count(*) FROM tasks t
-          WHERE t."organizationId" = ${orgId} AND t."deletedAt" IS NULL
-            AND t."createdAt" >= w AND t."createdAt" < w + interval '7 days')::int AS created,
-        (SELECT count(*) FROM done d
-          WHERE d.at >= w AND d.at < w + interval '7 days')::int AS completed
-      FROM generate_series(date_trunc('week', now()) - interval '11 weeks', date_trunc('week', now()), interval '1 week') AS w
-      ORDER BY w`);
-    const revenueByWeek = new Map<string, number>();
+    // updatedAt only for tasks finished before history was recorded (dating by
+    // updatedAt alone would count an old finished task again whenever it was
+    // edited).
+    //
+    // "Collected" is money RECEIVED — receipts by receivedAt — the same source
+    // as the Money card's collected figure, so the two never disagree. (Summing
+    // PAID invoice lines double-counted complimentary items at full value and
+    // missed invoices settled by receipts without being marked PAID.)
+    //
+    // Fail-soft: a chart must never take the whole dashboard down with it.
+    type TrendWeek = { week: string; created: number; completed: number; revenue?: number };
+    let trend: TrendWeek[] = [];
     if (showFinancials) {
-      const rows = await prisma.$queryRaw<{ week: string; revenue: number }[]>(Prisma.sql`
-        SELECT to_char(date_trunc('week', i."paidAt"), 'YYYY-MM-DD') AS week,
-          sum(li.quantity * li."unitPrice"
-              * (1 - coalesce(i."discountPct", 0) / 100)
-              * (1 + coalesce(i."taxPct", 0) / 100))::float AS revenue
-        FROM invoices i JOIN invoice_line_items li ON li."invoiceId" = i.id
-        WHERE i."organizationId" = ${orgId} AND i.status = 'PAID' AND coalesce(li."isFree", false) = false
-          AND i."paidAt" >= date_trunc('week', now()) - interval '11 weeks'
-        GROUP BY 1`);
-      for (const r of rows) revenueByWeek.set(r.week, Number(r.revenue) || 0);
+      try {
+        const orgTz = (await prisma.organization.findUnique({ where: { id: orgId }, select: { timezone: true } }))?.timezone || "UTC";
+        let tz = "UTC";
+        try { new Intl.DateTimeFormat("en-US", { timeZone: orgTz }); tz = orgTz; } catch { /* unknown zone → UTC */ }
+
+        const weekly = await prisma.$queryRaw<{ week: string; created: number; completed: number }[]>(Prisma.sql`
+          WITH done AS (
+            SELECT (coalesce(
+              (SELECT max(sh."changedAt") FROM status_history sh
+                WHERE sh."organizationId" = ${orgId} AND sh."entityType" = 'TASK'
+                  AND sh."entityId" = t.id AND sh."toStatus" = 'DONE'),
+              t."updatedAt") AT TIME ZONE 'UTC' AT TIME ZONE ${tz}) AS at
+            FROM tasks t
+            WHERE t."organizationId" = ${orgId} AND t."deletedAt" IS NULL AND t.status = 'DONE'
+          ),
+          created AS (
+            SELECT (t."createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${tz}) AS at
+            FROM tasks t
+            WHERE t."organizationId" = ${orgId} AND t."deletedAt" IS NULL
+          )
+          SELECT to_char(w, 'YYYY-MM-DD') AS week,
+            (SELECT count(*) FROM created c WHERE c.at >= w AND c.at < w + interval '7 days')::int AS created,
+            (SELECT count(*) FROM done d WHERE d.at >= w AND d.at < w + interval '7 days')::int AS completed
+          FROM generate_series(
+            date_trunc('week', now() AT TIME ZONE ${tz}) - interval '11 weeks',
+            date_trunc('week', now() AT TIME ZONE ${tz}),
+            interval '1 week') AS w
+          ORDER BY w`);
+
+        const rows = await prisma.$queryRaw<{ week: string; revenue: number }[]>(Prisma.sql`
+          SELECT to_char(date_trunc('week', r."receivedAt" AT TIME ZONE 'UTC' AT TIME ZONE ${tz}), 'YYYY-MM-DD') AS week,
+            sum(r.amount)::float AS revenue
+          FROM receipts r
+          WHERE r."organizationId" = ${orgId}
+            AND (r."receivedAt" AT TIME ZONE 'UTC' AT TIME ZONE ${tz}) >= date_trunc('week', now() AT TIME ZONE ${tz}) - interval '11 weeks'
+          GROUP BY 1`);
+        const revenueByWeek = new Map(rows.map((r) => [r.week, Number(r.revenue) || 0]));
+
+        // `revenue` is a money field: stripFinancials drops it for everyone else.
+        trend = weekly.map((w) => ({
+          week: w.week,
+          created: Number(w.created),
+          completed: Number(w.completed),
+          revenue: revenueByWeek.get(w.week) ?? 0,
+        }));
+      } catch (err) {
+        console.error("[GET /api/dashboard] trend failed:", err);
+        trend = [];
+      }
     }
-    // `revenue` is a money field: stripFinancials drops it for everyone else.
-    const trend = weekly.map((w) => ({
-      week: w.week,
-      created: Number(w.created),
-      completed: Number(w.completed),
-      ...(showFinancials ? { revenue: revenueByWeek.get(w.week) ?? 0 } : {}),
-    }));
 
     // ── Compute stats ─────────────────────────────────────────
 

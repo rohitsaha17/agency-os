@@ -291,7 +291,8 @@ export async function runDailyScan(
 
   // v3: the nudges that only make sense on a clock — posting due today,
   // a cycle about to end, a project nobody has planned (lib/v3-reminders.ts).
-  const v3 = await runV3Reminders(now);
+  // Scoped like the rest of this scan: a per-org run touches only that org.
+  const v3 = await runV3Reminders(now, organizationId);
 
   return { ran: true, summary: { ...summary, ...v3 } };
 }

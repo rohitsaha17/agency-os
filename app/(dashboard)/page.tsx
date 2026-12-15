@@ -632,13 +632,16 @@ export default function DashboardPage() {
   // ── Trend maths ──
   const trend = data.trend ?? [];
   const completedSeries = trend.map((t) => t.completed);
-  const done4 = sum(completedSeries.slice(-4));
-  const donePrev4 = sum(completedSeries.slice(-8, -4));
+  // Like-for-like: the last 4 COMPLETE weeks against the 4 before them. The
+  // current week is still filling, so including it made the change arrow lean
+  // negative every Monday.
+  const done4 = sum(completedSeries.slice(-5, -1));
+  const donePrev4 = sum(completedSeries.slice(-9, -5));
   const hasRevenue = canSeeMoney && trend.length > 0 && trend.every((t) => typeof t.revenue === "number");
   const revenueSeries = hasRevenue ? trend.map((t) => t.revenue as number) : [];
   const collected12 = sum(revenueSeries);
-  const rev4 = sum(revenueSeries.slice(-4));
-  const revPrev4 = sum(revenueSeries.slice(-8, -4));
+  const rev4 = sum(revenueSeries.slice(-5, -1));
+  const revPrev4 = sum(revenueSeries.slice(-9, -5));
 
   const onTrack = projectHealth.filter((p) => p.risk === "green").length;
   const atRisk = projectHealth.filter((p) => p.risk === "amber").length;
@@ -674,7 +677,7 @@ export default function DashboardPage() {
             icon={<Glyph name="tasks" className="w-5 h-5" />}
             label="Tasks completed"
             value={done4}
-            sub="Last 4 weeks"
+            sub="Last 4 full weeks"
             href="/tasks"
             delta={<Delta value={change(done4, donePrev4)} />}
           >
@@ -725,7 +728,7 @@ export default function DashboardPage() {
               icon={<Glyph name="wallet" className="w-5 h-5" />}
               label="Collected"
               value={fmt(collected12, data.currency)}
-              sub="Paid invoices · last 12 weeks"
+              sub="Received · last 12 weeks"
               href="/invoices"
               delta={<Delta value={change(rev4, revPrev4)} />}
             >
@@ -849,7 +852,7 @@ export default function DashboardPage() {
                   <dd className="font-semibold text-gray-900 tabular-nums">{stats.activeClients}</dd>
                 </div>
                 <div className="flex items-center justify-between py-2.5">
-                  <dt className="text-gray-500">Files in review</dt>
+                  <dt><Link href="/files" className="text-gray-500 hover:text-indigo-600">Files in review</Link></dt>
                   <dd className="font-semibold text-gray-900 tabular-nums">{stats.filesInReview}</dd>
                 </div>
                 {canSeeMoney && (

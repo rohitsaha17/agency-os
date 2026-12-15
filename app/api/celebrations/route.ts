@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { handleApiError } from "@/lib/api-errors";
-import { sendPushToUser } from "@/lib/push";
+import { sendPushInBackground } from "@/lib/push";
 import {
   localDay, dayToISO, celebrationsWithin, monthDayOf,
   noticeForOthers, noticeForSelf, celebrationDedupeKey,
@@ -133,6 +133,6 @@ async function dispatchTodaysNotices(
   // Birthdays and work anniversaries reach the phone too, like every other
   // notification. Fire-and-forget: a failed push never blocks the greeting.
   for (const n of fresh) {
-    void sendPushToUser(n.userId, { title: n.title, body: n.body, link: n.link });
+    sendPushInBackground(n.userId, { title: n.title, body: n.body, link: n.link });
   }
 }
